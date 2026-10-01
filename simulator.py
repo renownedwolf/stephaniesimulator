@@ -3,7 +3,7 @@ import argparse,json,threading,time,webbrowser,logging
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from protocol import profile,response,Parser
-VERSION='1.2'
+VERSION='1.3'
 DEFAULT_PORT='/dev/cu.usbserial-FTF8UHHF'
 class Simulator:
  def __init__(self):
