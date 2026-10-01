@@ -1,0 +1,317 @@
+IntelliBridge and VueLink Open Interface - Specification Tool (Version B)
+(c) Copyright 2010 Koninklijke Philips Electronics N.V.
+
+SpecTool (1040) : Wed Dec 17 12:50:39 2025
+ 
+
+INTELLIBRIDGE AND VUELINK OPEN INTERFACE - SPECIFICATION REPORT
+===============================================================
+
+==== SPECIFICATION SOURCE ====
+
+  Stephanie5_2_En.T
+
+
+==== COMPATIBILITY ====
+
+  Required CMS Rev. : C (9.xx) or higher 
+  Language          : English
+
+
+==== DEVICE IDENTIFICATION ====
+
+  Device Name       : "STEPHANIE 5"
+  VueLink Type      : "       VENTILATOR       "
+  Softkey Labels    : "" / "VENTILTR"
+
+
+==== VUELINK TASK WINDOW LAYOUT ====
+
+  |-------------------|-------------------|-------------------|
+  | sVent             |                   |                   |
+  |-------------------|                   |                   |
+  |                   |                   |                   |
+  |                   |                   |                   |
+  | sVSupp            |                   |                   |
+  |-------------------|                   |                   |
+
+==== PROTOCOL DEFINITION ====
+
+  Protocol Type     : SLOW
+  Wave Transfer     : ANALOG
+  RS-232 Setup      : 8 data bits, 1 stop bit, no parity
+  Minimum Baudrate  : 1200 baud
+  Request Frequency : 1 request(s) per 2048 ms
+
+==== LIST of TELEGRAMS ====
+
+SLOW PROTOCOL:
+
+REQUEST TELEGRAM for all SIGNALS:
+  >> 0x02	 request telegram id
+  >> 0x00	 length of telegram
+  >> 0x??	 CRC high byte
+  >> 0x??	 CRC low byte
+
+RESPONSE TELEGRAM:
+  << 0x82	 response telegram id
+  << 0x63	 length of telegram
+  data part for status record:
+  << 0x??	 alarm state (0x00 = alarms suspended; 0x01 = alarms enabled)
+  << 0x??	 general inop indication, ATTENTION: inhibits all other alarms and inops
+		 (0x00 no inop active; else index into general inop list)
+  << 0x??	 unspecific inop indication (0x00 no inop active; else index into inop list)
+  << 0x??	 unspecific alarm indication (0x00 no alarm active; else index into alarm list)
+  << 0xbf	 device identification
+  << 0x1f	 device identification
+  << 0x63	 device identification
+  << 0x51	 device identification
+  data part for "PEEP" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "PIP" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: 0 .. 1023
+  << 0x??	 mantissa of measured value (low byte)  | represented range: 0.0 .. 102.3
+  data part for "Pmean" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "HFVAmp" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "Pplat" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "ExpTi" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "InsTi" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "TVin" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "TVex" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "SpTVex" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "MVin" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -9.99 .. 99.99
+  data part for "MVexp" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -9.99 .. 99.99
+  data part for "SpMVe" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -9.99 .. 99.99
+  data part for "RRaw" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -999 .. 9999
+  data part for "FIO_2" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: 0 .. 1023
+  << 0x??	 mantissa of measured value (low byte)  | represented range: 0 .. 1023
+  data part for "SpAWRR" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -999 .. 9999
+  data part for "MRR" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -999 .. 9999
+  data part for "PIF" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "PEF" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "Rstat" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "Cdyn" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "COMP" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "DCO_2" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -999 .. 9999
+  data part for "TC" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -9.99 .. 99.99
+  data part for "SpO_2" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: 0 .. 1023
+  << 0x??	 mantissa of measured value (low byte)  | represented range: 0 .. 1023
+  data part for "PULSE" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: 0 .. 1023
+  << 0x??	 mantissa of measured value (low byte)  | represented range: 0 .. 1023
+  data part for "PERF" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -9.99 .. 99.99
+  data part for "SpMet" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "SpCO" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "PVI" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -999 .. 9999
+  data part for "SpHb" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -9.99 .. 99.99
+  data part for "SpOC" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "ETCO_2" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: 0 .. 1023
+  << 0x??	 mantissa of measured value (low byte)  | represented range: 0.0 .. 102.3
+  data part for "Tairwy" (MEASUREMENT NUMERIC):
+  << 0x??	 mantissa of measured value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of measured value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "sPIP" (SETTING NUMERIC):
+  << 0x??	 mantissa of setting value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of setting value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "sPEEP" (SETTING NUMERIC):
+  << 0x??	 mantissa of setting value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of setting value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "sInsTi" (SETTING NUMERIC):
+  << 0x??	 mantissa of setting value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of setting value (low byte)  | represented range: -9.99 .. 99.99
+  data part for "sIE 1:" (SETTING NUMERIC):
+  << 0x??	 mantissa of setting value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of setting value (low byte)  | represented range: -9.99 .. 99.99
+  data part for "sRRaw" (SETTING NUMERIC):
+  << 0x??	 mantissa of setting value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of setting value (low byte)  | represented range: -9.99 .. 99.99
+  data part for "sExpTi" (SETTING NUMERIC):
+  << 0x??	 mantissa of setting value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of setting value (low byte)  | represented range: -9.99 .. 99.99
+  data part for "sTrgLv" (SETTING NUMERIC):
+  << 0x??	 mantissa of setting value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of setting value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "sFIO_2" (SETTING NUMERIC):
+  << 0x??	 mantissa of setting value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of setting value (low byte)  | represented range: -999 .. 9999
+  data part for "sTubeC" (SETTING NUMERIC):
+  << 0x??	 mantissa of setting value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of setting value (low byte)  | represented range: -999 .. 9999
+  data part for "sTubeD" (SETTING NUMERIC):
+  << 0x??	 mantissa of setting value (high byte) | allowed range: -999 .. 9999
+  << 0x??	 mantissa of setting value (low byte)  | represented range: -99.9 .. 999.9
+  data part for "sVMode" (SETTING MODE):
+  << 0x??	 mode: index to mode table
+  data part for "sVent" (SETTING ENUMERATION):
+  << 0x??	 enumeration: index to enumeration table
+  data part for "sVSupp" (SETTING ENUMERATION):
+  << 0x??	 enumeration: index to enumeration table
+  << 0x??	 CRC high byte
+  << 0x??	 CRC low byte
+
+
+==== LIST of ENUMERATION STRINGS ====
+
+  INDEX	 TEXT
+    0	 -- blank / no text --
+    1	 "PC"
+    2	 "VC"
+    3	 "nPC"
+    4	 "TC"
+    5	 "PRVC"
+    6	 "HFO"
+
+==== LIST of MODE STRINGS ====
+
+  INDEX	 TEXT
+    0	-- blank / no text --
+    1	 "CMV"
+    2	 "ACV"
+    3	 "ACV+"
+    4	 "STBY"
+
+==== LIST of GENERAL INOP STRINGS ====
+
+  ATTENTION: any general inop inhibits all other alarms and inops !
+
+  INDEX	 TEXT				TYPE
+    0	 blank / no general inop / no text
+    1	 "VENT INOPERATIVE"      	HARD INOP, NOT AVAILABLE       	(highest priority)
+
+==== LIST of INOP STRINGS ====
+
+  INDEX	 TEXT				TYPE
+    0	 blank / no inop / no text
+    1	 "VENT CHK SETTINGS"     	SOFT INOP, INVALID USELESS     	(highest priority)
+
+==== LIST of ALARM STRINGS ====
+
+  INDEX	 TEXT				TYPE
+    0	 blank / no alarm / no text
+    1	 "_*_*_*Peak Pressure"   	RED ALARM   	(highest priority)
+    2	 "_*_*_*Disconnection"   	RED ALARM   	
+    3	 "_*_*_*Flowlimit/disc." 	RED ALARM   	
+    4	 "_*_*_*FiO2 < 18%"      	RED ALARM   	
+    5	 "_*_*_*MVe high/low"    	RED ALARM   	
+    6	 "_*_*_*PEEP low"        	RED ALARM   	
+    7	 "_*_*_*Ventilator HP"   	RED ALARM   	
+    8	 "_*_*Apnea"             	YELLOW ALARM	
+    9	 "_*_*PEEP high"         	YELLOW ALARM	
+   10	 "_*_*Gas supply"        	YELLOW ALARM	
+   11	 "_*_*FiO2 high/low"     	YELLOW ALARM	
+   12	 "_*_*VTe low"           	YELLOW ALARM	
+   13	 "_*_*Temperature"       	YELLOW ALARM	
+   14	 "_*_*Posz high"         	YELLOW ALARM	
+   15	 "_*_*Posz low"          	YELLOW ALARM	
+   16	 "_*_*Leakage"           	YELLOW ALARM	
+   17	 "_*_*Ventilator MP"     	YELLOW ALARM	(lowest priority)
+
+==== INDEX of defined SIGNALS ====
+
+ Signal Type         | Label      (Local.)  | Unit         (Local.)     | [ Label Definition ]
+----------------------------------------------------------------------------------------------------
+ MEASUREMENT NUMERIC | PEEP       PEEP      | mbar         mbar         | [ Positive End-Expiratory Pressure ]
+ MEASUREMENT NUMERIC | PIP        PIP       | mbar         mbar         | [ Peak Inspiratory Pressure ]
+ MEASUREMENT NUMERIC | Pmean      MnAwP     | mbar         mbar         | [ Mean Airway Pressure ]
+ MEASUREMENT NUMERIC | HFVAmp     HFVAmp    | mbar         mbar         | [ High Frequency Ventilation Amplitude ]
+ MEASUREMENT NUMERIC | Pplat      Pplat     | mbar         mbar         | [ Plateau Pressure ]
+ MEASUREMENT NUMERIC | ExpTi      ExpTi     | sec          sec          | [ Expiratory Time ]
+ MEASUREMENT NUMERIC | InsTi      InsTi     | sec          sec          | [ Inspiratory Time ]
+ MEASUREMENT NUMERIC | TVin       TVin      | ml           ml           | [ Inspired Tidal Volume ]
+ MEASUREMENT NUMERIC | TVex       TVexp     | ml           ml           | [ Expired Tidal Volume ]
+ MEASUREMENT NUMERIC | SpTVex     SpTVex    | ml           ml           | [ Spontaneous Expired Tidal Volume ]
+ MEASUREMENT NUMERIC | MVin       MVin      | l/min        l/min        | [ Inspired Minute Volume ]
+ MEASUREMENT NUMERIC | MVexp      MVexp     | l/min        l/min        | [ Expired Minute Volume ]
+ MEASUREMENT NUMERIC | SpMVe      SpMVe     | l/min        l/min        | [ Spontaneous expiratory minute volume ]
+ MEASUREMENT NUMERIC | RRaw       RRaw      | rpm          rpm          | [ Airway Respiration Rate ]
+ MEASUREMENT NUMERIC | FIO_2      FiO_2     | %            %            | [ Fractional Inspired Oxygen ]
+ MEASUREMENT NUMERIC | SpAWRR     SpAWRR    | rpm          rpm          | [ Spontaneous Airway Respiration Rate ]
+ MEASUREMENT NUMERIC | MRR        MRR       | rpm          rpm          | [ Mandatory Respiratory Rate ]
+ MEASUREMENT NUMERIC | PIF        PIF       | l/min        l/min        | [ Peak Inspiratory Flow ]
+ MEASUREMENT NUMERIC | PEF        PEF       | l/min        l/min        | [ Peak Expiratory Flow ]
+ MEASUREMENT NUMERIC | Rstat      Raw       | mbar/_l/s    mbar/_l/s    | [ Static Lung Resistance ]
+ MEASUREMENT NUMERIC | Cdyn       Cdyn      | ml/mbar      ml/mbar      | [ Dynamic Lung Compliance ]
+ MEASUREMENT NUMERIC | COMP       COMP      | ml/mbar      ml/mbar      | [ Static Lung Compliance ]
+ MEASUREMENT NUMERIC | DCO_2      DCO_2     | ml_^2/sec    ml_^2/sec    | [ High Frequency Gas Transport Coefficient value ]
+ MEASUREMENT NUMERIC | TC         TC        | sec          sec          | [ Time Constant ]
+ MEASUREMENT NUMERIC | SpO_2      SpO_2     | %            %            | [ Percent Oxyhemoglobin Saturation - Arterial ]
+ MEASUREMENT NUMERIC | PULSE      Pulse     | bpm          bpm          | [ Pulse Rate ]
+ MEASUREMENT NUMERIC | PERF       Perf      | %            %            | [ Perfusion; signal quality numeric indicator- delivered by PLETH(SpO_2) parameter ]
+ MEASUREMENT NUMERIC | SpMet      SpMet     | %            %            | [ Methemoglobin saturation ]
+ MEASUREMENT NUMERIC | SpCO       SpCO      | %            %            | [ Carboxyhemoglobin saturation ]
+ MEASUREMENT NUMERIC | PVI        PVI       | %            %            | [ Pleth Variability Index ]
+ MEASUREMENT NUMERIC | SpHb       SpHb      | g/dl         g/dl         | [ Total hemoglobin concentration ]
+ MEASUREMENT NUMERIC | SpOC       SpOC      | ml/dl        ml/dl        | [ Oxygen content of arterial blood ]
+ MEASUREMENT NUMERIC | ETCO_2     etCO_2    | mmHg         mmHg         | [ End-tidal CO_2 ]
+ MEASUREMENT NUMERIC | Tairwy     Tairwy    | _C           ³C           | [ Airway Temperature ]
+ SETTING NUMERIC     | sPIP       sPIP      | mbar         mbar         | [ Setting: Positive Inspiratory Pressure ]
+ SETTING NUMERIC     | sPEEP      sPEEP     | mbar         mbar         | [ Setting: PEEP/CPAP ]
+ SETTING NUMERIC     | sInsTi     sInsTi    | sec          sec          | [ Setting: Inspiratory Time ]
+ SETTING NUMERIC     | sIE 1:     sIE 1:    |                           | [ Setting: Inspiration to Expiration Ratio ]
+ SETTING NUMERIC     | sRRaw      sRRaw     | rpm          rpm          | [ Setting: Airway Respiration Rate ]
+ SETTING NUMERIC     | sExpTi     sExpTi    | sec          sec          | [ Setting: Exhaled Time ]
+ SETTING NUMERIC     | sTrgLv     sTrgLv    | l/min        l/min        | [ Setting: Trigger Level ]
+ SETTING NUMERIC     | sFIO_2     sFiO_2    | %            %            | [ Setting: Inspired Oxygen Concentration ]
+ SETTING NUMERIC     | sTubeC     sTubeC    | %            %            | [ Setting: Tube Compensation ]
+ SETTING NUMERIC     | sTubeD     sTubeD    | mm           mm           | [ Setting: Tube Diameter ]
+ SETTING MODE        | sVMode     sVMode    |  -            -           | [ Enumeration Setting: Ventilation Mode ]
+ SETTING ENUMERATION | sVent      sVent     |  -            -           | [ Enumeration Setting: Ventilator Type ]
+ SETTING ENUMERATION | sVSupp     sVSupp    |  -            -           | [ Enumeration Setting: Supplemental setting to sVMode ]
