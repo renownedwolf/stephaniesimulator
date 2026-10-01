@@ -52,7 +52,7 @@ De opgeslagen herkenningssignatuur in de Stephanie-library eindigt voor HP-VueLi
 
 ## Bronnen en validatie
 
-Protocol gereconstrueerd uit het door de gebruiker aangeleverde Stephanie 1.1.0-pakket: spectabl_*_EN.rpt, spectabl_*_EN.bin en IntellibridgeLibProcessMessage / CalculateCRC in D098_Mainboard_Software. Die binaire applicatie wordt niet meegeleverd. De opgenomen specificatietabellen komen uit het eigen aangeleverde pakket.
+Protocol gereconstrueerd uit het Stephanie 1.1.0-pakket: spectabl_*_EN.rpt, spectabl_*_EN.bin en IntellibridgeLibProcessMessage / CalculateCRC in D098_Mainboard_Software. Die binaire applicatie wordt niet meegeleverd. De opgenomen specificatietabellen komen uit het eigen aangeleverde pakket.
 
 Softwaretests: CRC-controle alle vier tabellen; CRC-checkvector; fragmentatie, meerdere aanvragen en rommel vóór een aanvraag; lengte, schaling, identiteit en afwijzing van ongeldige waarden; herkenning en meetantwoord via een virtuele seriële poort. Deze tests vervangen geen controle op echte hardware.
 
@@ -70,6 +70,6 @@ Extra tests dekken de 15-byte herkenning op iedere fragmentgrens, herhaalde herk
 
 ## Versie 1.2
 
-Header en browsertitel: ISALA Stephanie 5 simulator versie 1.2. Waarden toepassen werkt tijdens de actieve verbinding en vervangt de waarden zonder de seriële poort te sluiten. De EC10 ontvangt de gewijzigde waarden bij de volgende meetaanvraag, normaal ongeveer elke twee seconden. Er worden geen ongevraagde telegrammen verstuurd. De bediening bevestigt de wijziging en voorkomt browsercache van de oude interface. Profielwissels zijn tijdens de verbinding geblokkeerd; wijzigingen van meetwaarden, instellingen en alarmen binnen hetzelfde profiel werken direct via Waarden toepassen.
+Waarden toepassen werkt tijdens de actieve verbinding en vervangt de waarden zonder de seriële poort te sluiten. De EC10 ontvangt de gewijzigde waarden bij de volgende meetaanvraag, normaal ongeveer elke twee seconden. Er worden geen ongevraagde telegrammen verstuurd. De bediening bevestigt de wijziging en voorkomt browsercache van de oude interface. Profielwissels zijn tijdens de verbinding geblokkeerd; wijzigingen van meetwaarden, instellingen en alarmen binnen hetzelfde profiel werken direct via Waarden toepassen.
 
 De seriële test controleert dat PIP, PEEP, FiO2 en alarmstatus wijzigen in het volgende antwoord terwijl exact dezelfde verbinding en leeslus actief blijven.
