@@ -1,4 +1,4 @@
-"""Regression tests for Stephanie profiles, telegrams and live serial updates."""
+"""Regressietests voor Stephanie-profielen, telegrammen en seriële waarde-updates."""
 
 import os
 import pty
@@ -16,12 +16,12 @@ READ_CHUNK_BYTES = 8192
 
 
 def alarm_status():
-    """Return an independent status fixture for each test."""
+    """Maak voor iedere test een afzonderlijke set statusgegevens aan."""
     return dict(enabled=1, general=0, inop=0, alarm=0, mode=0, vent=0, supp=0)
 
 
 def exchange(master, request, expected_bytes):
-    """Send a request through a pseudo-terminal and collect its response."""
+    """Verstuur een verzoek via een pseudoterminal en lees het antwoord."""
     os.write(master, request)
     received = bytearray()
     deadline = time.monotonic() + EXCHANGE_TIMEOUT
@@ -34,7 +34,7 @@ def exchange(master, request, expected_bytes):
 
 
 class ProtocolTests(unittest.TestCase):
-    """Check protocol behavior against known requests and expected wire bytes."""
+    """Controleer het protocol aan de hand van bekende verzoeken en verwachte bytes."""
 
     def test_tables_crc_and_fields(self):
         for number in range(1, 5):
@@ -92,9 +92,9 @@ class ProtocolTests(unittest.TestCase):
                 self.assertEqual(len(telegram), DATA_RESPONSE_BYTES)
                 self.assertEqual(telegram[:2], b"\x82\x63")
                 self.assertEqual(telegram[6:10], bytes.fromhex(definition["identity"]))
-                # First numeric: PEEP 5 / scale 0.1 = 50.
+                # Eerste meetwaarde: PEEP 5 gedeeld door schaalfactor 0,1 geeft 50.
                 self.assertEqual(telegram[10:12], b"\x00\x32")
-                # PIP was omitted and must be encoded as unavailable.
+                # PIP is niet opgegeven en dient als niet beschikbaar te worden gecodeerd.
                 self.assertEqual(telegram[12:14], b"\x7f\xff")
                 self.assertEqual(
                     crc(telegram[:-2]), int.from_bytes(telegram[-2:], "big")
@@ -109,7 +109,7 @@ class ProtocolTests(unittest.TestCase):
         os.set_blocking(master, False)
 
         simulator = Simulator()
-        # Cleanups run in reverse order: stop before closing terminal handles.
+        # Opruimacties verlopen in omgekeerde volgorde: stop vóór sluiting van de terminals.
         self.addCleanup(simulator.stop)
         simulator.start(os.ttyname(slave), 19200)
 
@@ -135,9 +135,9 @@ class ProtocolTests(unittest.TestCase):
         self.assertIs(simulator.thread, worker)
 
         changed = exchange(master, DATA_REQUEST, DATA_RESPONSE_BYTES)
-        self.assertEqual(changed[5], 1)  # Active device alarm.
-        self.assertEqual(changed[10:14], bytes.fromhex("0046010e"))  # PEEP / PIP.
-        self.assertEqual(changed[38:40], bytes.fromhex("002d"))  # FiO2 45%.
+        self.assertEqual(changed[5], 1)  # Actief apparaatalarm.
+        self.assertEqual(changed[10:14], bytes.fromhex("0046010e"))  # PEEP en PIP.
+        self.assertEqual(changed[38:40], bytes.fromhex("002d"))  # FiO₂ van 45%.
         self.assertEqual(simulator.tx, 3)
 
 
