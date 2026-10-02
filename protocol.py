@@ -1,8 +1,8 @@
-"""Stephanie Open Interface profiles, telegram encoding and request parsing.
+"""Profielen, telegramcodering en verzoekverwerking voor de Stephanie Open Interface.
 
-Profile definitions come from the supplied Stephanie 1.1.0 .rpt/.bin pairs.
-Protocol limits describe representable values; simulator limits additionally
-constrain percentages and quantities that cannot be negative.
+De profieldefinities zijn afkomstig uit de aangeleverde .rpt- en .bin-bestanden
+van Stephanie 1.1.0. Protocolgrenzen beschrijven overdraagbare waarden.
+De simulator begrenst daarnaast percentages en niet-negatieve grootheden.
 """
 
 import binascii
@@ -33,18 +33,18 @@ NONNEGATIVE_SIGNALS = {
 
 
 def crc(data):
-    """Compute the Open Interface CRC-16 with an initial value of zero."""
+    """Bereken de CRC-16 voor de Open Interface met nul als beginwaarde."""
     return binascii.crc_hqx(data, 0)
 
 
 def frame(data):
-    """Append the CRC in network byte order."""
+    """Voeg de CRC toe met de meest significante byte als eerste."""
     return data + struct.pack(">H", crc(data))
 
 
-# Exact signatures found in IntellibridgeLibProcessMessage at 0x25ba58.
-# Keep the observed 15-byte prefix first: a repeated request must not become
-# the missing final CRC byte of the preceding request.
+# Exacte verzoekpatronen aangetroffen in IntellibridgeLibProcessMessage op 0x25ba58.
+# Geef voorrang aan het waargenomen patroon van 15 bytes. Een herhaald verzoek
+# mag niet als de ontbrekende laatste CRC-byte van het voorgaande verzoek gelden.
 REQUESTS = {
     bytes.fromhex("010c48502d5675654c696e6b2d316189"): "spec",
     bytes.fromhex("010c48502d5675654c696e6b2d31618901"): "spec",
@@ -56,7 +56,7 @@ REQUESTS = {
 
 
 def _signal_units(text):
-    """Read units from the report's signal index, including labels with spaces."""
+    """Lees de eenheden uit de signaalindex, inclusief signaalnamen met spaties."""
     units = {}
     for line in text.splitlines():
         columns = line.split("|")
@@ -72,7 +72,7 @@ def _signal_units(text):
 
 
 def _input_limits(name, unit, protocol_minimum, protocol_maximum):
-    """Return simulator input bounds and the reason for those bounds."""
+    """Bepaal de invoergrenzen van de simulator en de grondslag daarvan."""
     if unit == "%":
         return max(0, protocol_minimum), min(100, protocol_maximum), "percentage"
     if name in NONNEGATIVE_SIGNALS:
@@ -134,7 +134,7 @@ def _choices(text, heading):
 
 
 def profile(number):
-    """Load a profile without modifying its original specification telegram."""
+    """Laad een profiel zonder het oorspronkelijke specificatietelegram te wijzigen."""
     profile_path = ROOT / "profiles" / f"spectabl_{number}_EN"
     text = profile_path.with_suffix(".rpt").read_text(encoding="latin-1")
     signals = _signals(text)
@@ -162,7 +162,7 @@ def profile(number):
 
 
 def _encode_value(signal, value):
-    """Validate a value and encode its scaled, signed 16-bit representation."""
+    """Valideer een waarde en codeer deze als geschaald 16-bits getal met teken."""
     if value is None:
         raw_value = UNAVAILABLE_VALUE
     else:
@@ -181,7 +181,7 @@ def _encode_value(signal, value):
 
 
 def response(p, values, status):
-    """Build the data response, preserving the report's signal order."""
+    """Stel het data-antwoord samen in de signaalvolgorde van het rapport."""
     payload = bytes(
         status[key] for key in ("enabled", "general", "inop", "alarm")
     )
@@ -194,7 +194,7 @@ def response(p, values, status):
 
 
 class Parser:
-    """Parse fragmented requests and discard unrecognized stream bytes."""
+    """Verwerk gefragmenteerde verzoeken en verwijder niet-herkende bytes."""
 
     def __init__(self):
         self.buffer = bytearray()
