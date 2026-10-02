@@ -1,78 +1,223 @@
-"""Stephanie Open Interface simulator. Tables from supplied Stephanie 1.1.0."""
-import binascii, re, struct, math
-from pathlib import Path
-ROOT=Path(__file__).parent
+"""Stephanie Open Interface profiles, telegram encoding and request parsing.
 
-def crc(data): return binascii.crc_hqx(data,0)
-def frame(data): return data+struct.pack('>H',crc(data))
+Profile definitions come from the supplied Stephanie 1.1.0 .rpt/.bin pairs.
+Protocol limits describe representable values; simulator limits additionally
+constrain percentages and quantities that cannot be negative.
+"""
+
+import binascii
+import math
+import re
+import struct
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+SIGNAL_COUNT = 44
+IDENTITY_LENGTH = 4
+DATA_PAYLOAD_LENGTH = 99
+DATA_RESPONSE_ID = 0x82
+UNAVAILABLE_VALUE = 0x7FFF
+
+UNIT_LABELS = {
+    "_C": "°C",
+    "rpm": "/min",
+    "mbar/_l/s": "mbar/(l/s)",
+    "ml_^2/sec": "ml²/s",
+}
+NONNEGATIVE_SIGNALS = {
+    "ExpTi", "InsTi", "TVin", "TVex", "SpTVex", "MVin", "MVexp",
+    "SpMVe", "RRaw", "SpAWRR", "MRR", "Rstat", "Cdyn", "COMP",
+    "DCO_2", "TC", "PULSE", "SpHb", "SpOC", "ETCO_2", "HFVAmp",
+    "sPIP", "sPEEP", "sInsTi", "sIE 1:", "sRRaw", "sExpTi", "sTubeD",
+}
+
+
+def crc(data):
+    """Compute the Open Interface CRC-16 with an initial value of zero."""
+    return binascii.crc_hqx(data, 0)
+
+
+def frame(data):
+    """Append the CRC in network byte order."""
+    return data + struct.pack(">H", crc(data))
+
+
 # Exact signatures found in IntellibridgeLibProcessMessage at 0x25ba58.
-# Prefer the observed 15-byte prefix so a repeated request is not consumed
-# as the missing final CRC byte of the preceding request.
-REQUESTS={bytes.fromhex('010c48502d5675654c696e6b2d316189'):'spec',
-          bytes.fromhex('010c48502d5675654c696e6b2d31618901'):'spec',
-          frame(b'\x01\x0cHP-VueLink-1a'):'spec',
-          bytes.fromhex('010953494d554c41544f526189'):'spec',
-          frame(b'\x01\x09SIMULATOR'):'spec',
-          bytes.fromhex('02006662'):'data'}
+# Keep the observed 15-byte prefix first: a repeated request must not become
+# the missing final CRC byte of the preceding request.
+REQUESTS = {
+    bytes.fromhex("010c48502d5675654c696e6b2d316189"): "spec",
+    bytes.fromhex("010c48502d5675654c696e6b2d31618901"): "spec",
+    frame(b"\x01\x0cHP-VueLink-1a"): "spec",
+    bytes.fromhex("010953494d554c41544f526189"): "spec",
+    frame(b"\x01\x09SIMULATOR"): "spec",
+    bytes.fromhex("02006662"): "data",
+}
+
+
+def _signal_units(text):
+    """Read units from the report's signal index, including labels with spaces."""
+    units = {}
+    for line in text.splitlines():
+        columns = line.split("|")
+        if len(columns) < 3 or columns[0].strip() not in {
+            "MEASUREMENT NUMERIC", "SETTING NUMERIC"
+        }:
+            continue
+        name = re.split(r"\s{2,}", columns[1].strip())[0]
+        unit_column = columns[2].strip()
+        unit = unit_column.split()[0] if unit_column else ""
+        units[name] = UNIT_LABELS.get(unit, unit)
+    return units
+
+
+def _input_limits(name, unit, protocol_minimum, protocol_maximum):
+    """Return simulator input bounds and the reason for those bounds."""
+    if unit == "%":
+        return max(0, protocol_minimum), min(100, protocol_maximum), "percentage"
+    if name in NONNEGATIVE_SIGNALS:
+        return max(0, protocol_minimum), protocol_maximum, "nonnegative"
+    return protocol_minimum, protocol_maximum, "protocol"
+
+
+def _signals(text):
+    units = _signal_units(text)
+    blocks = re.findall(
+        r'data part for "([^"]+)" \((MEASUREMENT NUMERIC|SETTING NUMERIC)\):'
+        r"(.*?)(?=  data part for|==== LIST)",
+        text,
+        re.S,
+    )
+    signals = []
+    for name, kind, body in blocks:
+        raw_minimum, raw_maximum = map(
+            int,
+            re.search(r"allowed range: (-?\d+) \.\. (-?\d+)", body).groups(),
+        )
+        represented_minimum, represented_maximum = map(
+            float,
+            re.search(
+                r"represented range: (-?[\d.]+) \.\. ([\d.]+)", body
+            ).groups(),
+        )
+        scale = (
+            abs(represented_minimum / raw_minimum)
+            if raw_minimum
+            else represented_maximum / raw_maximum
+        )
+        protocol_minimum = round(raw_minimum * scale, 8)
+        protocol_maximum = round(raw_maximum * scale, 8)
+        unit = units[name]
+        minimum, maximum, basis = _input_limits(
+            name, unit, protocol_minimum, protocol_maximum
+        )
+        signals.append({
+            "name": name,
+            "kind": kind,
+            "scale": scale,
+            "minimum": minimum,
+            "maximum": maximum,
+            "unit": unit,
+            "range_basis": basis,
+            "protocol_minimum": protocol_minimum,
+            "protocol_maximum": protocol_maximum,
+        })
+    return signals
+
+
+def _choices(text, heading):
+    section = text.split("==== " + heading + " ====")[1].split("====")[0]
+    return [{"value": 0, "label": "Geen / leeg"}] + [
+        {"value": int(index), "label": label}
+        for index, label in re.findall(r'^\s*(\d+)\s+"([^"]+)"', section, re.M)
+    ]
+
 
 def profile(number):
- text=(ROOT/'profiles'/f'spectabl_{number}_EN.rpt').read_text(encoding='latin-1')
- blocks=re.findall(r'data part for "([^"]+)" \((MEASUREMENT NUMERIC|SETTING NUMERIC)\):(.*?)(?=  data part for|==== LIST)',text,re.S)
- signals=[]
- for name,kind,body in blocks:
-  lo,hi=map(int,re.search(r'allowed range: (-?\d+) \.\. (-?\d+)',body).groups())
-  represented=float(re.search(r'represented range: (-?[\d.]+)',body).group(1))
-  scale=abs(represented/lo) if lo else float(re.search(r'represented range: [-\d.]+ \.\. ([\d.]+)',body).group(1))/hi
-  # Keep wire limits separate from meaningful simulator input limits.
-  row=next(line for line in text.splitlines() if '|' in line and line.split('|')[1].strip().split('  ')[0].strip()==name)
-  unit=row.split('|')[2].strip().split()[0] if row.split('|')[2].strip() else ''
-  unit={'_C':'°C','rpm':'/min','mbar/_l/s':'mbar/(l/s)','ml_^2/sec':'ml²/s'}.get(unit,unit)
-  wire_min,wire_max=round(lo*scale,8),round(hi*scale,8)
-  minimum,maximum=wire_min,wire_max
-  basis='protocol'
-  if unit=='%':
-   minimum,maximum=max(0,wire_min),min(100,wire_max)
-   basis='percentage'
-  elif name in ('ExpTi','InsTi','TVin','TVex','SpTVex','MVin','MVexp','SpMVe','RRaw','SpAWRR','MRR','Rstat','Cdyn','COMP','DCO_2','TC','PULSE','SpHb','SpOC','ETCO_2','HFVAmp','sPIP','sPEEP','sInsTi','sIE 1:','sRRaw','sExpTi','sTubeD'):
-   minimum=max(0,wire_min)
-   basis='nonnegative'
-  signals.append(dict(name=name,kind=kind,scale=scale,minimum=minimum,maximum=maximum,unit=unit,range_basis=basis,protocol_minimum=wire_min,protocol_maximum=wire_max))
- identity=bytes(int(x,16) for x in re.findall(r'<< 0x([0-9A-Fa-f]{2})\s+device identification',text))
- def enums(heading):
-  section=text.split('==== '+heading+' ====')[1].split('====')[0]
-  return [{'value':0,'label':'Geen / leeg'}]+[{'value':int(i),'label':label} for i,label in re.findall(r'^\s*(\d+)\s+"([^"]+)"',section,re.M)]
- spec=(ROOT/'profiles'/f'spectabl_{number}_EN.bin').read_bytes()
- assert crc(spec[:-2])==int.from_bytes(spec[-2:],'big')
- assert len(signals)==44 and len(identity)==4
- return dict(number=number,signals=signals,identity=identity.hex(),spec=spec,
-             modes=enums('LIST of MODE STRINGS'),enums=enums('LIST of ENUMERATION STRINGS'),
-             alarms=enums('LIST of ALARM STRINGS'),inops=enums('LIST of INOP STRINGS'),general=enums('LIST of GENERAL INOP STRINGS'))
+    """Load a profile without modifying its original specification telegram."""
+    profile_path = ROOT / "profiles" / f"spectabl_{number}_EN"
+    text = profile_path.with_suffix(".rpt").read_text(encoding="latin-1")
+    signals = _signals(text)
+    identity = bytes(
+        int(value, 16)
+        for value in re.findall(
+            r"<< 0x([0-9A-Fa-f]{2})\s+device identification", text
+        )
+    )
+    specification = profile_path.with_suffix(".bin").read_bytes()
+    assert crc(specification[:-2]) == int.from_bytes(specification[-2:], "big")
+    assert len(signals) == SIGNAL_COUNT and len(identity) == IDENTITY_LENGTH
 
-def response(p,values,status):
- payload=bytes([status['enabled'],status['general'],status['inop'],status['alarm']])+bytes.fromhex(p['identity'])
- for sig in p['signals']:
-  value=values.get(sig['name'])
-  if value is None: raw=0x7fff
-  else:
-   value=float(value)
-   if not math.isfinite(value) or not sig['minimum']<=value<=sig['maximum']:
-    raise ValueError(f"Buiten invoerbereik: {sig['name']} ({sig['minimum']:g}–{sig['maximum']:g} {sig.get('unit','')})")
-   raw=round(value/sig['scale'])
-   if not (round(sig['minimum']/sig['scale'])<=raw<=round(sig['maximum']/sig['scale'])): raise ValueError('Buiten bereik: '+sig['name'])
-  payload+=struct.pack('>H',raw&0xffff)
- payload+=bytes([status['mode'],status['vent'],status['supp']])
- assert len(payload)==99
- return frame(bytes([0x82,99])+payload)
+    return {
+        "number": number,
+        "signals": signals,
+        "identity": identity.hex(),
+        "spec": specification,
+        "modes": _choices(text, "LIST of MODE STRINGS"),
+        "enums": _choices(text, "LIST of ENUMERATION STRINGS"),
+        "alarms": _choices(text, "LIST of ALARM STRINGS"),
+        "inops": _choices(text, "LIST of INOP STRINGS"),
+        "general": _choices(text, "LIST of GENERAL INOP STRINGS"),
+    }
+
+
+def _encode_value(signal, value):
+    """Validate a value and encode its scaled, signed 16-bit representation."""
+    if value is None:
+        raw_value = UNAVAILABLE_VALUE
+    else:
+        value = float(value)
+        minimum, maximum = signal["minimum"], signal["maximum"]
+        if not math.isfinite(value) or not minimum <= value <= maximum:
+            raise ValueError(
+                f"Buiten invoerbereik: {signal['name']} "
+                f"({minimum:g}–{maximum:g} {signal.get('unit', '')})"
+            )
+        scale = signal["scale"]
+        raw_value = round(value / scale)
+        if not round(minimum / scale) <= raw_value <= round(maximum / scale):
+            raise ValueError("Buiten bereik: " + signal["name"])
+    return struct.pack(">H", raw_value & 0xFFFF)
+
+
+def response(p, values, status):
+    """Build the data response, preserving the report's signal order."""
+    payload = bytes(
+        status[key] for key in ("enabled", "general", "inop", "alarm")
+    )
+    payload += bytes.fromhex(p["identity"])
+    for signal in p["signals"]:
+        payload += _encode_value(signal, values.get(signal["name"]))
+    payload += bytes(status[key] for key in ("mode", "vent", "supp"))
+    assert len(payload) == DATA_PAYLOAD_LENGTH
+    return frame(bytes([DATA_RESPONSE_ID, DATA_PAYLOAD_LENGTH]) + payload)
+
 
 class Parser:
- def __init__(self): self.buffer=bytearray()
- def feed(self,data):
-  self.buffer.extend(data); result=[]
-  while self.buffer:
-   b=bytes(self.buffer)
-   hit=next(((r,k) for r,k in REQUESTS.items() if b.startswith(r)),None)
-   if hit:
-    r,k=hit; del self.buffer[:len(r)]; result.append((k,r)); continue
-   if any(r.startswith(b) for r in REQUESTS): break
-   del self.buffer[0]
-  return result
+    """Parse fragmented requests and discard unrecognized stream bytes."""
+
+    def __init__(self):
+        self.buffer = bytearray()
+
+    def feed(self, data):
+        self.buffer.extend(data)
+        requests = []
+        while self.buffer:
+            buffered = bytes(self.buffer)
+            match = next(
+                (
+                    (request, kind)
+                    for request, kind in REQUESTS.items()
+                    if buffered.startswith(request)
+                ),
+                None,
+            )
+            if match:
+                request, kind = match
+                del self.buffer[:len(request)]
+                requests.append((kind, request))
+                continue
+            if any(request.startswith(buffered) for request in REQUESTS):
+                break
+            del self.buffer[0]
+        return requests
