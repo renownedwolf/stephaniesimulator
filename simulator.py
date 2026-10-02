@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local web interface and serial worker for the Stephanie simulator."""
+"""Lokale webinterface en seriële verwerking voor de Stephanie-simulator."""
 
 import argparse
 import json
@@ -23,7 +23,7 @@ WORKER_JOIN_TIMEOUT = 4
 
 
 class Simulator:
-    """Manage validated values and the serial connection used by the web API."""
+    """Beheer gevalideerde waarden en de seriële verbinding voor de web-API."""
 
     def __init__(self):
         self.lock = threading.RLock()
@@ -62,7 +62,7 @@ class Simulator:
         )
 
     def log(self, message):
-        """Record a message in the bounded UI log and the session log."""
+        """Registreer een bericht in het begrensde interfacelog en het sessielog."""
         line = time.strftime("%H:%M:%S") + " " + message
         with self.lock:
             self.logs.append(line)
@@ -70,7 +70,7 @@ class Simulator:
         logging.info(line)
 
     def snapshot(self):
-        """Return the JSON state, excluding the binary specification telegram."""
+        """Geef de status als JSON terug, zonder het binaire specificatietelegram."""
         with self.lock:
             profile_data = {
                 key: value for key, value in self.p.items() if key != "spec"
@@ -89,7 +89,7 @@ class Simulator:
             )
 
     def configure(self, data):
-        """Validate all settings before replacing the active configuration."""
+        """Valideer alle instellingen voordat de actieve configuratie wordt vervangen."""
         with self.lock:
             if self.port is not None and int(data["profile"]) != self.p["number"]:
                 raise ValueError("Stop eerst voordat je een ander profiel kiest.")
@@ -119,7 +119,7 @@ class Simulator:
                 raise ValueError("Ongeldige alarmstatus")
             response(
                 selected_profile, values, status
-            )  # Full validation before atomic replacement.
+            )  # Volledige validatie vóór vervanging van de configuratie als één geheel.
             self.selected_profile, self.values, self.status = (
                 selected_profile,
                 values,
@@ -128,7 +128,7 @@ class Simulator:
             self.log("Waarden toegepast; profiel " + str(selected_profile["number"]))
 
     def start(self, name, baud):
-        """Open the serial port and start a background request worker."""
+        """Open de seriële poort en start de verzoekverwerking op de achtergrond."""
         self.stop()
         import serial
 
@@ -155,7 +155,7 @@ class Simulator:
         self.log(f"Luistert op {name}, {baud} baud 8N1 — simulator versie {VERSION}")
 
     def stop(self):
-        """Stop the worker and release the serial connection."""
+        """Beëindig de achtergrondverwerking en sluit de seriële verbinding."""
         self.stop_event.set()
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=WORKER_JOIN_TIMEOUT)
@@ -165,7 +165,7 @@ class Simulator:
         self.thread = None
 
     def run(self):
-        """Answer EC10 requests using the latest validated configuration."""
+        """Beantwoord EC10-verzoeken met de laatst gevalideerde configuratie."""
         parser = Parser()
         connection = self.port
         try:
@@ -218,7 +218,7 @@ SIM = Simulator()
 
 
 class Handler(BaseHTTPRequestHandler):
-    """Serve the local interface and its same-origin JSON API."""
+    """Bied de lokale interface en de JSON-API met oorsprongscontrole aan."""
 
     def log_message(self, *args):
         pass
@@ -250,7 +250,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
-        # Only accept same-origin local UI requests.
+        # Accepteer uitsluitend lokale interfaceverzoeken met een toegestane oorsprong.
         if self.headers.get("Origin") not in (
             None,
             "http://127.0.0.1:" + str(self.server.server_port),
