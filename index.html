@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="nl">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ISALA Stephanie 5 simulator versie 1.5</title>
+<title>ISALA Stephanie 5 simulator versie 1.6</title>
 <style>
 :root{font:14px system-ui,sans-serif;color:#20334c;background:#edf2f7;color-scheme:light}
 *{box-sizing:border-box}body{margin:0}main{max-width:1180px;margin:auto;padding:20px}
@@ -20,7 +20,7 @@ details{box-shadow:none;margin:12px 0 0;padding:12px}summary{font-weight:600;cur
 #startButton.stopped{background:#b42318;color:white}#startButton.running{background:#087f73;color:white;opacity:1}
 </style>
 <main>
-<header><div><h1>ISALA Stephanie 5 simulator versie 1.5</h1><p>Open Interface · 44 numerics · 4 profielen</p></div><span class="badge">SIMULATIE</span></header>
+<header><div><h1>ISALA Stephanie 5 simulator versie 1.6</h1><p>Open Interface · 44 numerics · 4 profielen</p></div><span class="badge">SIMULATIE</span></header>
 <div class="toolbar" aria-label="Simulatorbediening">
 <label class="port">Seriële poort<input id="port" value="/dev/cu.usbserial-FTF8UHHF" spellcheck="false"></label>
 <label>Baudrate<select id="baud"><option>1200</option><option>2400</option><option>4800</option><option>9600</option><option selected>19200</option></select></label>
@@ -40,7 +40,7 @@ details{box-shadow:none;margin:12px 0 0;padding:12px}summary{font-weight:600;cur
 <section><h2>Profiel en alarmen</h2>
 <label>Profiel<select id="profile" onchange="changeProfile()"><option value="1">1 — SIMV / SIMV+</option><option value="2">2 — CMV / ACV / standby</option><option value="3">3 — CPAP / PAV</option><option value="4">4 — HFO / HiFlow / SPO2</option></select></label>
 <div id="controls"></div>
-<p class="hint">Stop de verbinding om van profiel te wisselen. Een general INOP onderdrukt de overige alarmen. Alarmstatus is onafhankelijk van de EC10-instelling Genegeerd/Opgenomen.</p>
+<p class="hint">Een profielwissel herstart automatisch de verbinding. Een general INOP onderdrukt de overige alarmen. Alarmstatus is onafhankelijk van de EC10-instelling Genegeerd/Opgenomen.</p>
 </section></div>
 <details><summary>Communicatielog</summary><p class="hint">RX = ontvangen bytes · TX = antwoorden. Ontvangen verkeer wordt ook opgeslagen in session.log.</p><pre id="log"></pre></details>
 </main>
@@ -76,6 +76,30 @@ async function apply(showValidation=true){
  return ok;
 }
 async function start(){if(await apply())await post('/api/start',{port:el('port').value,baud:+el('baud').value})}
-async function changeProfile(){clearTimeout(applyTimer);revision++;await configQueue;if(state.connected){el('err').textContent='Stop eerst voordat je een ander profiel kiest.';el('profile').value=state.profile.number;return}let c=config();c.status.mode=0;c.status.vent=0;c.status.supp=0;if(await post('/api/config',c)){state=await(await fetch('/api/state')).json();render()}}
-async function poll(){try{state=await(await fetch('/api/state')).json();if(!rendered)render();el('profile').disabled=state.connected;el('startButton').disabled=state.connected;el('startButton').classList.toggle('running',state.connected);el('startButton').classList.toggle('stopped',!state.connected);el('startButton').textContent=state.connected?'Simulatie loopt':'Start simulator';el('stopButton').disabled=!state.connected;el('status').classList.toggle('connected',state.connected);el('status').textContent=(state.connected?'Luistert':'Gestopt')+` · RX ${state.rx} bytes · TX ${state.tx} antwoorden`;if(state.error)el('err').textContent=state.error;let log=el('log'),bottom=log.scrollHeight-log.scrollTop-log.clientHeight<30;log.textContent=state.logs.join('\n');if(bottom)log.scrollTop=log.scrollHeight}catch(e){el('status').textContent='Lokale server niet bereikbaar'}setTimeout(poll,1000)}poll();
+let changingProfile=false;
+async function changeProfile(){
+ if(changingProfile)return;
+ const selectedProfile=+el('profile').value;
+ const previousProfile=state.profile.number;
+ const wasConnected=state.connected;
+ const connection={port:el('port').value,baud:+el('baud').value};
+ changingProfile=true;el('profile').disabled=true;
+ clearTimeout(applyTimer);revision++;
+ try{
+  await configQueue;
+  if(wasConnected && !await post('/api/stop',{})){
+   el('profile').value=previousProfile;return;
+  }
+  let data=config();data.profile=selectedProfile;
+  // Profielgebonden keuzen worden bij een wissel teruggezet naar de lege keuze.
+  for(const key of ['mode','vent','supp','alarm','inop','general'])data.status[key]=0;
+  const ok=await post('/api/config',data);
+  if(ok && wasConnected)await post('/api/start',connection);
+  state=await(await fetch('/api/state')).json();
+  render();
+  if(ok)el('saved').textContent=state.connected?'Profiel gewijzigd; verbinding opnieuw gestart.':'Profiel gewijzigd.';
+ }catch(error){el('err').textContent=error.message;el('profile').value=previousProfile}
+ finally{changingProfile=false;el('profile').disabled=false}
+}
+async function poll(){try{state=await(await fetch('/api/state')).json();if(!rendered)render();el('profile').disabled=changingProfile;el('startButton').disabled=state.connected;el('startButton').classList.toggle('running',state.connected);el('startButton').classList.toggle('stopped',!state.connected);el('startButton').textContent=state.connected?'Simulatie loopt':'Start simulator';el('stopButton').disabled=!state.connected;el('status').classList.toggle('connected',state.connected);el('status').textContent=(state.connected?'Luistert':'Gestopt')+` · RX ${state.rx} bytes · TX ${state.tx} antwoorden`;if(state.error)el('err').textContent=state.error;let log=el('log'),bottom=log.scrollHeight-log.scrollTop-log.clientHeight<30;log.textContent=state.logs.join('\n');if(bottom)log.scrollTop=log.scrollHeight}catch(e){el('status').textContent='Lokale server niet bereikbaar'}setTimeout(poll,1000)}poll();
 </script></html>
