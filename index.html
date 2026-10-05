@@ -1,119 +1,639 @@
 <!doctype html>
 <html lang="nl">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ISALA Stephanie 5 simulator versie 1.7</title>
-<style>
-:root{font:14px system-ui,sans-serif;color:#20334c;background:#edf2f7;color-scheme:light}
-*{box-sizing:border-box}body{margin:0}main{max-width:1180px;margin:auto;padding:20px}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}h1{font-size:22px;margin:0;letter-spacing:-.5px}header p{margin:5px 0 0;color:#64748b}.badge{border-radius:20px;background:#fff0dc;color:#8a4800;padding:7px 12px;font-size:12px;font-weight:700;white-space:nowrap}
-section,.toolbar,details{background:#fff;border:1px solid #dce4ee;border-radius:12px;padding:18px;margin:14px 0;box-shadow:0 3px 12px #20334c05}h2{font-size:16px;margin:0 0 14px}p{line-height:1.5}.hint,small{font-size:12px;color:#64748b}
-.toolbar{position:sticky;top:8px;z-index:10;display:flex;align-items:end;gap:10px;flex-wrap:wrap;box-shadow:0 5px 20px #20334c16}.toolbar .port{flex:1;min-width:220px}
-label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;min-width:0}
-input,select,button{font:inherit;border-radius:7px;padding:9px 10px;border:1px solid #cbd5e1;min-width:0;max-width:100%}input,select{background:#f8fafc;color:#20334c;width:100%}input:focus,select:focus,button:focus-visible{outline:2px solid #3082c4;outline-offset:2px}button{background:#1765a0;color:#fff;border-color:transparent;cursor:pointer;font-weight:600;white-space:nowrap}button:hover{filter:brightness(.94)}button.secondary{background:#eef2f7;color:#40516a;border-color:#dce4ee}button.apply{background:#087f73}button:disabled{opacity:.45;cursor:default}
-.feedback{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:10px 2px}#status{font-size:12px;font-weight:700;color:#64748b}#status.connected{color:#087f73}#saved{font-size:12px;color:#087f73}#err{color:#b42318;font-weight:600;margin:5px 2px}#err:empty{display:none}
-.columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:14px;align-items:start}.columns>section{margin:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.primary{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.primary label{background:#edf6fc;border:1px solid #d6e9f6;padding:12px;border-radius:10px;color:#1765a0}.primary input{font-size:24px;font-weight:700;background:#fff;padding:8px}.primary small{font-size:10px;font-weight:400}
-#controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}small{font-weight:400}
-details{box-shadow:none;margin:12px 0 0;padding:12px}summary{font-weight:600;cursor:pointer;font-size:13px}details[open]>summary{margin-bottom:14px}pre{background:#132338;color:#b8e3c6;padding:14px;border-radius:8px;max-height:280px;overflow:auto;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0}.notice{color:#8a4800;font-size:12px;margin:10px 2px}
-@media(max-width:850px){.columns{grid-template-columns:1fr}.toolbar{position:static}.primary{grid-template-columns:repeat(2,minmax(0,1fr))}header{align-items:start}h1{font-size:19px}main{padding:12px}}
-@media(max-width:420px){#controls{grid-template-columns:1fr}.badge{display:none}.toolbar button{flex:1}.primary input{font-size:21px}}
-#startButton.stopped{background:#b42318;color:white}#startButton.running{background:#087f73;color:white;opacity:1}
-</style>
-<main>
-<header><div><h1>ISALA Stephanie 5 simulator versie 1.7</h1><p>Open Interface · 44 numerics · beademingsmodi</p></div><span class="badge">SIMULATIE</span></header>
-<div class="toolbar" aria-label="Simulatorbediening">
-<label class="port">Seriële poort<input id="port" value="/dev/cu.usbserial-FTF8UHHF" spellcheck="false"></label>
-<label>Baudrate<select id="baud"><option>1200</option><option>2400</option><option>4800</option><option>9600</option><option selected>19200</option></select></label>
-<button id="startButton" onclick="start()">Start simulator</button>
-<button id="stopButton" class="secondary" onclick="post('/api/stop',{})">Stop</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ISALA Stephanie 5 simulator versie 1.7</title>
+    <style>
+      :root {
+        font:
+          14px system-ui,
+          sans-serif;
+        color: #20334c;
+        background: #edf2f7;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 1180px;
+        margin: auto;
+        padding: 20px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0;
+        letter-spacing: -0.5px;
+      }
+      header p {
+        margin: 5px 0 0;
+        color: #64748b;
+      }
+      .badge {
+        border-radius: 20px;
+        background: #fff0dc;
+        color: #8a4800;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      section,
+      .toolbar,
+      details {
+        background: #fff;
+        border: 1px solid #dce4ee;
+        border-radius: 12px;
+        padding: 18px;
+        margin: 14px 0;
+        box-shadow: 0 3px 12px #20334c05;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0 0 14px;
+      }
+      p {
+        line-height: 1.5;
+      }
+      .hint,
+      small {
+        font-size: 12px;
+        color: #64748b;
+      }
+      .toolbar {
+        position: sticky;
+        top: 8px;
+        z-index: 10;
+        display: flex;
+        align-items: end;
+        gap: 10px;
+        flex-wrap: wrap;
+        box-shadow: 0 5px 20px #20334c16;
+      }
+      .toolbar .port {
+        flex: 1;
+        min-width: 220px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 600;
+        min-width: 0;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        border-radius: 7px;
+        padding: 9px 10px;
+        border: 1px solid #cbd5e1;
+        min-width: 0;
+        max-width: 100%;
+      }
+      input,
+      select {
+        background: #f8fafc;
+        color: #20334c;
+        width: 100%;
+      }
+      input:focus,
+      select:focus,
+      button:focus-visible {
+        outline: 2px solid #3082c4;
+        outline-offset: 2px;
+      }
+      button {
+        background: #1765a0;
+        color: #fff;
+        border-color: transparent;
+        cursor: pointer;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      button:hover {
+        filter: brightness(0.94);
+      }
+      button.secondary {
+        background: #eef2f7;
+        color: #40516a;
+        border-color: #dce4ee;
+      }
+      button.apply {
+        background: #087f73;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .feedback {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        align-items: center;
+        margin: 10px 2px;
+      }
+      #status {
+        font-size: 12px;
+        font-weight: 700;
+        color: #64748b;
+      }
+      #status.connected {
+        color: #087f73;
+      }
+      #saved {
+        font-size: 12px;
+        color: #087f73;
+      }
+      #err {
+        color: #b42318;
+        font-weight: 600;
+        margin: 5px 2px;
+      }
+      #err:empty {
+        display: none;
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+        gap: 14px;
+        align-items: start;
+      }
+      .columns > section {
+        margin: 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 12px;
+      }
+      .primary {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-bottom: 16px;
+      }
+      .primary label {
+        background: #edf6fc;
+        border: 1px solid #d6e9f6;
+        padding: 12px;
+        border-radius: 10px;
+        color: #1765a0;
+      }
+      .primary input {
+        font-size: 24px;
+        font-weight: 700;
+        background: #fff;
+        padding: 8px;
+      }
+      .primary small {
+        font-size: 10px;
+        font-weight: 400;
+      }
+      #controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+      }
+      small {
+        font-weight: 400;
+      }
+      details {
+        box-shadow: none;
+        margin: 12px 0 0;
+        padding: 12px;
+      }
+      summary {
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      details[open] > summary {
+        margin-bottom: 14px;
+      }
+      pre {
+        background: #132338;
+        color: #b8e3c6;
+        padding: 14px;
+        border-radius: 8px;
+        max-height: 280px;
+        overflow: auto;
+        font-size: 11px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        margin-bottom: 0;
+      }
+      .notice {
+        color: #8a4800;
+        font-size: 12px;
+        margin: 10px 2px;
+      }
+      @media (max-width: 850px) {
+        .columns {
+          grid-template-columns: 1fr;
+        }
+        .toolbar {
+          position: static;
+        }
+        .primary {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        header {
+          align-items: start;
+        }
+        h1 {
+          font-size: 19px;
+        }
+        main {
+          padding: 12px;
+        }
+      }
+      @media (max-width: 420px) {
+        #controls {
+          grid-template-columns: 1fr;
+        }
+        .badge {
+          display: none;
+        }
+        .toolbar button {
+          flex: 1;
+        }
+        .primary input {
+          font-size: 21px;
+        }
+      }
+      #startButton.stopped {
+        background: #b42318;
+        color: white;
+      }
+      #startButton.running {
+        background: #087f73;
+        color: white;
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>ISALA Stephanie 5 simulator versie 1.7</h1>
+          <p>Open Interface · 44 numerics · beademingsmodi</p>
+        </div>
+        <span class="badge">SIMULATIE</span>
+      </header>
+      <div class="toolbar" aria-label="Simulatorbediening">
+        <label class="port"
+          >Seriële poort<input
+            id="port"
+            value="/dev/cu.usbserial-FTF8UHHF"
+            spellcheck="false"
+        /></label>
+        <label
+          >Baudrate<select id="baud">
+            <option>1200</option>
+            <option>2400</option>
+            <option>4800</option>
+            <option>9600</option>
+            <option selected>19200</option>
+          </select></label
+        >
+        <button id="startButton">Start simulator</button>
+        <button id="stopButton" class="secondary">Stop</button>
+      </div>
+      <div class="feedback">
+        <span id="status" role="status">Verbinding controleren…</span
+        ><span id="saved" role="status" aria-live="polite"></span>
+      </div>
+      <p id="err" role="alert"></p>
+      <p class="notice">
+        Alleen een testopstelling zonder patiënt. Gesimuleerde waarden worden
+        als Stephanie-data aangeboden.
+      </p>
+      <div class="columns">
+        <section>
+          <h2>Meetwaarden</h2>
+          <div id="primary" class="grid primary"></div>
+          <p class="hint">
+            Wijzigingen worden automatisch toegepast na het typen of kiezen.
+            Leeg = niet beschikbaar. Percentages: 0–100%. Overige bovengrenzen
+            zijn protocolgrenzen, geen Stephanie-instelgrenzen. Vaste
+            testwaarden, zonder fysiologisch model of realtime curves.
+          </p>
+          <details>
+            <summary>Overige meetwaarden</summary>
+            <div id="measure" class="grid"></div>
+          </details>
+          <details>
+            <summary>Ingestelde waarden</summary>
+            <div id="settings" class="grid"></div>
+          </details>
+        </section>
+        <section>
+          <h2>Beademing en alarmen</h2>
+          <input type="hidden" id="profile" />
+          <label
+            >Beademingsmodus (sVMode)<select id="ventilationMode"></select
+          ></label>
+          <div id="controls"></div>
+          <p class="hint">
+            Bij een modus uit een andere protocoltabel wordt de verbinding
+            automatisch herstart. Ventilatievormen zijn opties uit de
+            protocoltabel; niet iedere combinatie is klinisch beschikbaar. Een
+            general INOP onderdrukt de overige alarmen. Alarmstatus is
+            onafhankelijk van de EC10-instelling Genegeerd/Opgenomen.
+          </p>
+        </section>
+      </div>
+      <details>
+        <summary>Communicatielog</summary>
+        <p class="hint">
+          RX = ontvangen bytes · TX = antwoorden. Ontvangen verkeer wordt ook
+          opgeslagen in session.log.
+        </p>
+        <pre id="log"></pre>
+      </details>
+    </main>
+    <script>
+      "use strict";
+      const AUTO_APPLY_DELAY_MS = 400;
+      const POLL_INTERVAL_MS = 1000;
+      const PRIMARY_SIGNALS = new Set(["PIP", "PEEP", "FIO_2", "RRaw"]);
+      const SIGNAL_LABELS = { FIO_2: "FiO₂", RRaw: "RR" };
+      const MODE_LABELS = {
+        "SIMV+": "DUOPAP / SIMV+",
+        STBY: "Standby",
+        SPO2: "SpO₂ (protocoloptie)",
+      };
+      const RANGE_LABELS = {
+        percentage: "Bereik",
+        nonnegative: "Niet-negatief; protocolmax.",
+        protocol: "Protocolbereik",
+      };
+      let state,
+        rendered = false,
+        applyTimer,
+        configQueue = Promise.resolve(),
+        revision = 0;
+      let changingProfile = false;
 
-</div>
-<div class="feedback"><span id="status" role="status">Verbinding controleren…</span><span id="saved" role="status" aria-live="polite"></span></div>
-<p id="err" role="alert"></p>
-<p class="notice">Alleen een testopstelling zonder patiënt. Gesimuleerde waarden worden als Stephanie-data aangeboden.</p>
-<div class="columns">
-<section><h2>Meetwaarden</h2><div id="primary" class="grid primary"></div>
-<p class="hint">Wijzigingen worden automatisch toegepast na het typen of kiezen. Leeg = niet beschikbaar. Percentages: 0–100%. Overige bovengrenzen zijn protocolgrenzen, geen Stephanie-instelgrenzen. Vaste testwaarden, zonder fysiologisch model of realtime curves.</p>
-<details><summary>Overige meetwaarden</summary><div id="measure" class="grid"></div></details>
-<details><summary>Ingestelde waarden</summary><div id="settings" class="grid"></div></details>
-</section>
-<section><h2>Beademing en alarmen</h2>
-<input type="hidden" id="profile">
-<label>Beademingsmodus (sVMode)<select id="ventilationMode" onchange="changeProfile()"></select></label>
-<div id="controls"></div>
-<p class="hint">Bij een modus uit een andere protocoltabel wordt de verbinding automatisch herstart. Ventilatievormen zijn opties uit de protocoltabel; niet iedere combinatie is klinisch beschikbaar. Een general INOP onderdrukt de overige alarmen. Alarmstatus is onafhankelijk van de EC10-instelling Genegeerd/Opgenomen.</p>
-</section></div>
-<details><summary>Communicatielog</summary><p class="hint">RX = ontvangen bytes · TX = antwoorden. Ontvangen verkeer wordt ook opgeslagen in session.log.</p><pre id="log"></pre></details>
-</main>
-<script>
-let state, rendered=false, applyTimer, configQueue=Promise.resolve(), revision=0;
-const el=id=>document.getElementById(id);
-async function post(url,data){try{let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),j=await r.json();if(!r.ok)throw Error(j.error);el('err').textContent='';return true}catch(e){el('err').textContent=e.message;return false}}
-function selectControl(key,title,choices){let l=document.createElement('label');l.append(title);let s=document.createElement('select');s.id='s_'+key;for(let c of choices){let o=document.createElement('option');o.value=c.value;o.textContent=c.label;s.append(o)}s.value=state.status[key];s.addEventListener('change',scheduleApply);l.append(s);el('controls').append(l)}
-function render(){
- el('profile').value=state.profile.number;
- const picker=el('ventilationMode');picker.replaceChildren();
- const blank=document.createElement('option');blank.value=state.profile.number+':0';blank.textContent='Geen / leeg';picker.append(blank);
- for(const definition of state.mode_catalogue){
-  for(const mode of definition.modes){
-   if(!mode.value)continue;
-   const option=document.createElement('option');
-   option.value=definition.number+':'+mode.value;
-   option.textContent=mode.label==='SIMV+'?'DUOPAP / SIMV+':mode.label==='STBY'?'Standby':mode.label==='SPO2'?'SpO₂ (protocoloptie)':mode.label;
-   picker.append(option);
-  }
- }
- picker.value=state.profile.number+':'+state.status.mode;
-el('controls').replaceChildren();selectControl('enabled','Alarmstatus',[{value:1,label:'Alarmen ingeschakeld'},{value:0,label:'Alarmen onderdrukt'}]);for(let [key,title,group] of [['vent','Ventilatievorm (sVent)','enums'],['supp','sVSupp','enums'],['alarm','Apparaatalarm','alarms'],['inop','INOP','inops'],['general','General INOP','general']])selectControl(key,title,state.profile[group]);el('primary').replaceChildren();el('measure').replaceChildren();el('settings').replaceChildren();for(let s of state.profile.signals){let l=document.createElement('label');l.append((({FIO_2:'FiO₂',RRaw:'RR'})[s.name]||s.name)+(s.unit?' ('+s.unit+')':''));let i=document.createElement('input');i.type='number';i.id='v_'+s.name;i.step=s.scale;i.min=s.minimum;i.max=s.maximum;i.value=state.values[s.name]??'';i.addEventListener('input',scheduleApply);l.append(i);let sm=document.createElement('small');sm.textContent=`${s.range_basis==='percentage'?'Bereik':s.range_basis==='nonnegative'?'Niet-negatief; protocolmax.':'Protocolbereik'} ${s.minimum} tot ${s.maximum} ${s.unit||''} · stap ${s.scale}`;l.append(sm);el(s.kind==='SETTING NUMERIC'?'settings':(['PIP','PEEP','FIO_2','RRaw'].includes(s.name)?'primary':'measure')).append(l)}rendered=true}
-function config(){let v={},s={};for(let sig of state.profile.signals)v[sig.name]=el('v_'+sig.name).value;for(let k of Object.keys(state.status))if(k!=='mode')s[k]=+el('s_'+k).value;s.mode=+el('ventilationMode').value.split(':')[1];return {profile:+el('profile').value,values:v,status:s}}
-function scheduleApply(){
- if(changingProfile)return;
- clearTimeout(applyTimer);
- revision++;
- el('saved').textContent='Wijzigingen worden verwerkt…';
- applyTimer=setTimeout(()=>apply(false),400);
-}
-async function apply(showValidation=true){
- clearTimeout(applyTimer);
- for(let sig of state.profile.signals){
-  let input=el('v_'+sig.name);
-  if(!input.checkValidity()){
-   el('saved').textContent='Wijzigingen nog niet toegepast.';
-   el('err').textContent='Controleer '+sig.name+': '+input.validationMessage;
-   if(showValidation){input.closest('details')?.setAttribute('open','');input.reportValidity()}
-   return false;
-  }
- }
- const data=config(), currentRevision=revision;
- const request=configQueue.then(()=>post('/api/config',data));
- configQueue=request.then(()=>{},()=>{});
- const ok=await request;
- if(ok && currentRevision===revision)el('saved').textContent=state.connected?'Automatisch doorgevoerd — bij de volgende monitoraanvraag (ongeveer 2 seconden).':'Automatisch opgeslagen — klaar voor de verbinding.';
- return ok;
-}
-async function start(){if(await apply())await post('/api/start',{port:el('port').value,baud:+el('baud').value})}
-let changingProfile=false;
-async function changeProfile(){
- if(changingProfile)return;
- const [selectedProfile,selectedMode]=el('ventilationMode').value.split(':').map(Number);
- const data=config();
- const wasConnected=state.connected;
- const needsRestart=selectedProfile!==state.profile.number;
- const connection={port:el('port').value,baud:+el('baud').value};
- changingProfile=true;el('ventilationMode').disabled=true;
- for(const input of document.querySelectorAll('#controls select, .grid input'))input.disabled=true;
- clearTimeout(applyTimer);revision++;
- try{
-  await configQueue;
-  if(needsRestart && wasConnected && !await post('/api/stop',{}))return;
-  data.profile=selectedProfile;data.status.mode=selectedMode;
-  if(needsRestart)for(const key of ['vent','supp','alarm','inop','general'])data.status[key]=0;
-  const ok=await post('/api/config',data);
-  if(needsRestart && wasConnected)await post('/api/start',connection);
-  state=await(await fetch('/api/state')).json();render();
-  if(ok)el('saved').textContent='Beademingsmodus toegepast.';
- }catch(error){el('err').textContent=error.message}
- finally{changingProfile=false;el('ventilationMode').disabled=false;el('ventilationMode').value=state.profile.number+':'+state.status.mode;for(const input of document.querySelectorAll('#controls select, .grid input'))input.disabled=false}
-}
-async function poll(){try{const nextState=await(await fetch('/api/state')).json();if(changingProfile){setTimeout(poll,1000);return}state=nextState;if(!rendered)render();el('ventilationMode').disabled=changingProfile;el('startButton').disabled=state.connected;el('startButton').classList.toggle('running',state.connected);el('startButton').classList.toggle('stopped',!state.connected);el('startButton').textContent=state.connected?'Simulatie loopt':'Start simulator';el('stopButton').disabled=!state.connected;el('status').classList.toggle('connected',state.connected);el('status').textContent=(state.connected?'Luistert':'Gestopt')+` · RX ${state.rx} bytes · TX ${state.tx} antwoorden`;if(state.error)el('err').textContent=state.error;let log=el('log'),bottom=log.scrollHeight-log.scrollTop-log.clientHeight<30;log.textContent=state.logs.join('\n');if(bottom)log.scrollTop=log.scrollHeight}catch(e){el('status').textContent='Lokale server niet bereikbaar'}setTimeout(poll,1000)}poll();
-</script></html>
+      const el = (id) => document.getElementById(id);
+      async function post(url, data) {
+        try {
+          let result = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            }),
+            body = await result.json();
+          if (!result.ok) throw Error(body.error);
+          el("err").textContent = "";
+          return true;
+        } catch (error) {
+          el("err").textContent = error.message;
+          return false;
+        }
+      }
+      function selectControl(key, title, choices) {
+        let l = document.createElement("label");
+        l.append(title);
+        let s = document.createElement("select");
+        s.id = "s_" + key;
+        for (let c of choices) {
+          let o = document.createElement("option");
+          o.value = c.value;
+          o.textContent = c.label;
+          s.append(o);
+        }
+        s.value = state.status[key];
+        s.addEventListener("change", scheduleApply);
+        l.append(s);
+        el("controls").append(l);
+      }
+      function render() {
+        el("profile").value = state.profile.number;
+        const picker = el("ventilationMode");
+        picker.replaceChildren();
+        const blank = document.createElement("option");
+        blank.value = state.profile.number + ":0";
+        blank.textContent = "Geen / leeg";
+        picker.append(blank);
+        for (const definition of state.mode_catalogue) {
+          for (const mode of definition.modes) {
+            if (!mode.value) continue;
+            const option = document.createElement("option");
+            option.value = definition.number + ":" + mode.value;
+            option.textContent = MODE_LABELS[mode.label] || mode.label;
+            picker.append(option);
+          }
+        }
+        picker.value = state.profile.number + ":" + state.status.mode;
+        renderControls();
+        renderSignals();
+        rendered = true;
+      }
+      // Bouw de profielgebonden keuzelijsten opnieuw op na een moduswissel.
+      function renderControls() {
+        el("controls").replaceChildren();
+        selectControl("enabled", "Alarmstatus", [
+          { value: 1, label: "Alarmen ingeschakeld" },
+          { value: 0, label: "Alarmen onderdrukt" },
+        ]);
+        for (let [key, title, group] of [
+          ["vent", "Ventilatievorm (sVent)", "enums"],
+          ["supp", "sVSupp", "enums"],
+          ["alarm", "Apparaatalarm", "alarms"],
+          ["inop", "INOP", "inops"],
+          ["general", "General INOP", "general"],
+        ])
+          selectControl(key, title, state.profile[group]);
+      }
+      // Bouw ieder meetveld eenmaal op; statusverversing behoudt lopende invoer.
+      function renderSignals() {
+        el("primary").replaceChildren();
+        el("measure").replaceChildren();
+        el("settings").replaceChildren();
+        for (let signal of state.profile.signals) {
+          let label = document.createElement("label");
+          label.append(
+            (SIGNAL_LABELS[signal.name] || signal.name) +
+              (signal.unit ? " (" + signal.unit + ")" : ""),
+          );
+          let input = document.createElement("input");
+          input.type = "number";
+          input.id = "v_" + signal.name;
+          input.step = Number(signal.scale.toPrecision(12));
+          input.min = signal.minimum;
+          input.max = signal.maximum;
+          input.value = state.values[signal.name] ?? "";
+          input.addEventListener("input", scheduleApply);
+          label.append(input);
+          let rangeHint = document.createElement("small");
+          rangeHint.textContent = `${RANGE_LABELS[signal.range_basis] || RANGE_LABELS.protocol} ${signal.minimum} tot ${signal.maximum} ${signal.unit || ""} · stap ${signal.scale}`;
+          label.append(rangeHint);
+          el(
+            signal.kind === "SETTING NUMERIC"
+              ? "settings"
+              : PRIMARY_SIGNALS.has(signal.name)
+                ? "primary"
+                : "measure",
+          ).append(label);
+        }
+      }
+      function config() {
+        let values = {},
+          status = {};
+        for (let signal of state.profile.signals)
+          values[signal.name] = el("v_" + signal.name).value;
+        for (let key of Object.keys(state.status))
+          if (key !== "mode") status[key] = +el("s_" + key).value;
+        status.mode = +el("ventilationMode").value.split(":")[1];
+        return {
+          profile: +el("profile").value,
+          values: values,
+          status: status,
+        };
+      }
+      function scheduleApply() {
+        if (changingProfile) return;
+        clearTimeout(applyTimer);
+        revision++;
+        el("saved").textContent = "Wijzigingen worden verwerkt…";
+        applyTimer = setTimeout(() => apply(false), AUTO_APPLY_DELAY_MS);
+      }
+      async function apply(showValidation = true) {
+        clearTimeout(applyTimer);
+        for (let sig of state.profile.signals) {
+          let input = el("v_" + sig.name);
+          if (!input.checkValidity()) {
+            el("saved").textContent = "Wijzigingen nog niet toegepast.";
+            el("err").textContent =
+              "Controleer " + sig.name + ": " + input.validationMessage;
+            if (showValidation) {
+              input.closest("details")?.setAttribute("open", "");
+              input.reportValidity();
+            }
+            return false;
+          }
+        }
+        const data = config(),
+          currentRevision = revision;
+        const request = configQueue.then(() => post("/api/config", data));
+        configQueue = request.then(
+          () => {},
+          () => {},
+        );
+        const ok = await request;
+        if (ok && currentRevision === revision)
+          el("saved").textContent = state.connected
+            ? "Automatisch doorgevoerd — bij de volgende monitoraanvraag (ongeveer 2 seconden)."
+            : "Automatisch opgeslagen — klaar voor de verbinding.";
+        return ok;
+      }
+      async function start() {
+        if (await apply())
+          await post("/api/start", {
+            port: el("port").value,
+            baud: +el("baud").value,
+          });
+      }
+      async function changeProfile() {
+        if (changingProfile) return;
+        const [selectedProfile, selectedMode] = el("ventilationMode")
+          .value.split(":")
+          .map(Number);
+        const data = config();
+        const wasConnected = state.connected;
+        const needsRestart = selectedProfile !== state.profile.number;
+        const connection = { port: el("port").value, baud: +el("baud").value };
+        changingProfile = true;
+        el("ventilationMode").disabled = true;
+        for (const input of document.querySelectorAll(
+          "#controls select, .grid input",
+        ))
+          input.disabled = true;
+        clearTimeout(applyTimer);
+        revision++;
+        try {
+          await configQueue;
+          if (needsRestart && wasConnected && !(await post("/api/stop", {})))
+            return;
+          data.profile = selectedProfile;
+          data.status.mode = selectedMode;
+          if (needsRestart)
+            for (const key of ["vent", "supp", "alarm", "inop", "general"])
+              data.status[key] = 0;
+          const ok = await post("/api/config", data);
+          if (needsRestart && wasConnected)
+            await post("/api/start", connection);
+          state = await (await fetch("/api/state")).json();
+          render();
+          if (ok) el("saved").textContent = "Beademingsmodus toegepast.";
+        } catch (error) {
+          el("err").textContent = error.message;
+        } finally {
+          changingProfile = false;
+          el("ventilationMode").disabled = false;
+          el("ventilationMode").value =
+            state.profile.number + ":" + state.status.mode;
+          for (const input of document.querySelectorAll(
+            "#controls select, .grid input",
+          ))
+            input.disabled = false;
+        }
+      }
+      async function poll() {
+        try {
+          const nextState = await (await fetch("/api/state")).json();
+          if (changingProfile) return;
+          state = nextState;
+          if (!rendered) render();
+          el("ventilationMode").disabled = changingProfile;
+          el("startButton").disabled = state.connected;
+          el("startButton").classList.toggle("running", state.connected);
+          el("startButton").classList.toggle("stopped", !state.connected);
+          el("startButton").textContent = state.connected
+            ? "Simulatie loopt"
+            : "Start simulator";
+          el("stopButton").disabled = !state.connected;
+          el("status").classList.toggle("connected", state.connected);
+          el("status").textContent =
+            (state.connected ? "Luistert" : "Gestopt") +
+            ` · RX ${state.rx} bytes · TX ${state.tx} antwoorden`;
+          if (state.error) el("err").textContent = state.error;
+          let log = el("log"),
+            bottom = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+          const content = state.logs.join("\n");
+          if (log.textContent !== content) {
+            log.textContent = content;
+            if (bottom) log.scrollTop = log.scrollHeight;
+          }
+        } catch (e) {
+          el("status").textContent = "Lokale server niet bereikbaar";
+        } finally {
+          setTimeout(poll, POLL_INTERVAL_MS);
+        }
+      }
+      initialize();
+
+      // Registreer de bediening centraal, zonder JavaScript in HTML-attributen.
+      function initialize() {
+        el("startButton").addEventListener("click", start);
+        el("stopButton").addEventListener("click", () => post("/api/stop", {}));
+        el("ventilationMode").addEventListener("change", changeProfile);
+        poll();
+      }
+    </script>
+  </body>
+</html>
