@@ -120,7 +120,7 @@ class Simulator:
             response(
                 selected_profile, values, status
             )  # Volledige validatie vóór vervanging van de configuratie als één geheel.
-            self.selected_profile, self.values, self.status = (
+            self.p, self.values, self.status = (
                 selected_profile,
                 values,
                 status,
