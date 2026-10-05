@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="nl">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ISALA Stephanie 5 simulator versie 1.6</title>
+<title>ISALA Stephanie 5 simulator versie 1.7</title>
 <style>
 :root{font:14px system-ui,sans-serif;color:#20334c;background:#edf2f7;color-scheme:light}
 *{box-sizing:border-box}body{margin:0}main{max-width:1180px;margin:auto;padding:20px}
@@ -20,7 +20,7 @@ details{box-shadow:none;margin:12px 0 0;padding:12px}summary{font-weight:600;cur
 #startButton.stopped{background:#b42318;color:white}#startButton.running{background:#087f73;color:white;opacity:1}
 </style>
 <main>
-<header><div><h1>ISALA Stephanie 5 simulator versie 1.6</h1><p>Open Interface · 44 numerics · 4 profielen</p></div><span class="badge">SIMULATIE</span></header>
+<header><div><h1>ISALA Stephanie 5 simulator versie 1.7</h1><p>Open Interface · 44 numerics · beademingsmodi</p></div><span class="badge">SIMULATIE</span></header>
 <div class="toolbar" aria-label="Simulatorbediening">
 <label class="port">Seriële poort<input id="port" value="/dev/cu.usbserial-FTF8UHHF" spellcheck="false"></label>
 <label>Baudrate<select id="baud"><option>1200</option><option>2400</option><option>4800</option><option>9600</option><option selected>19200</option></select></label>
@@ -37,10 +37,11 @@ details{box-shadow:none;margin:12px 0 0;padding:12px}summary{font-weight:600;cur
 <details><summary>Overige meetwaarden</summary><div id="measure" class="grid"></div></details>
 <details><summary>Ingestelde waarden</summary><div id="settings" class="grid"></div></details>
 </section>
-<section><h2>Profiel en alarmen</h2>
-<label>Profiel<select id="profile" onchange="changeProfile()"><option value="1">1 — SIMV / SIMV+</option><option value="2">2 — CMV / ACV / standby</option><option value="3">3 — CPAP / PAV</option><option value="4">4 — HFO / HiFlow / SPO2</option></select></label>
+<section><h2>Beademing en alarmen</h2>
+<input type="hidden" id="profile">
+<label>Beademingsmodus (sVMode)<select id="ventilationMode" onchange="changeProfile()"></select></label>
 <div id="controls"></div>
-<p class="hint">Een profielwissel herstart automatisch de verbinding. Een general INOP onderdrukt de overige alarmen. Alarmstatus is onafhankelijk van de EC10-instelling Genegeerd/Opgenomen.</p>
+<p class="hint">Bij een modus uit een andere protocoltabel wordt de verbinding automatisch herstart. Ventilatievormen zijn opties uit de protocoltabel; niet iedere combinatie is klinisch beschikbaar. Een general INOP onderdrukt de overige alarmen. Alarmstatus is onafhankelijk van de EC10-instelling Genegeerd/Opgenomen.</p>
 </section></div>
 <details><summary>Communicatielog</summary><p class="hint">RX = ontvangen bytes · TX = antwoorden. Ontvangen verkeer wordt ook opgeslagen in session.log.</p><pre id="log"></pre></details>
 </main>
@@ -49,9 +50,24 @@ let state, rendered=false, applyTimer, configQueue=Promise.resolve(), revision=0
 const el=id=>document.getElementById(id);
 async function post(url,data){try{let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),j=await r.json();if(!r.ok)throw Error(j.error);el('err').textContent='';return true}catch(e){el('err').textContent=e.message;return false}}
 function selectControl(key,title,choices){let l=document.createElement('label');l.append(title);let s=document.createElement('select');s.id='s_'+key;for(let c of choices){let o=document.createElement('option');o.value=c.value;o.textContent=c.label;s.append(o)}s.value=state.status[key];s.addEventListener('change',scheduleApply);l.append(s);el('controls').append(l)}
-function render(){el('profile').value=state.profile.number;el('controls').replaceChildren();selectControl('enabled','Alarmstatus',[{value:1,label:'Alarmen ingeschakeld'},{value:0,label:'Alarmen onderdrukt'}]);for(let [key,title,group] of [['mode','Mode','modes'],['vent','Ventilatietype','enums'],['supp','sVSupp','enums'],['alarm','Apparaatalarm','alarms'],['inop','INOP','inops'],['general','General INOP','general']])selectControl(key,title,state.profile[group]);el('primary').replaceChildren();el('measure').replaceChildren();el('settings').replaceChildren();for(let s of state.profile.signals){let l=document.createElement('label');l.append((({FIO_2:'FiO₂',RRaw:'RR'})[s.name]||s.name)+(s.unit?' ('+s.unit+')':''));let i=document.createElement('input');i.type='number';i.id='v_'+s.name;i.step=s.scale;i.min=s.minimum;i.max=s.maximum;i.value=state.values[s.name]??'';i.addEventListener('input',scheduleApply);l.append(i);let sm=document.createElement('small');sm.textContent=`${s.range_basis==='percentage'?'Bereik':s.range_basis==='nonnegative'?'Niet-negatief; protocolmax.':'Protocolbereik'} ${s.minimum} tot ${s.maximum} ${s.unit||''} · stap ${s.scale}`;l.append(sm);el(s.kind==='SETTING NUMERIC'?'settings':(['PIP','PEEP','FIO_2','RRaw'].includes(s.name)?'primary':'measure')).append(l)}rendered=true}
-function config(){let v={},s={};for(let sig of state.profile.signals)v[sig.name]=el('v_'+sig.name).value;for(let k of Object.keys(state.status))s[k]=+el('s_'+k).value;return {profile:+el('profile').value,values:v,status:s}}
+function render(){
+ el('profile').value=state.profile.number;
+ const picker=el('ventilationMode');picker.replaceChildren();
+ const blank=document.createElement('option');blank.value=state.profile.number+':0';blank.textContent='Geen / leeg';picker.append(blank);
+ for(const definition of state.mode_catalogue){
+  for(const mode of definition.modes){
+   if(!mode.value)continue;
+   const option=document.createElement('option');
+   option.value=definition.number+':'+mode.value;
+   option.textContent=mode.label==='SIMV+'?'DUOPAP / SIMV+':mode.label==='STBY'?'Standby':mode.label==='SPO2'?'SpO₂ (protocoloptie)':mode.label;
+   picker.append(option);
+  }
+ }
+ picker.value=state.profile.number+':'+state.status.mode;
+el('controls').replaceChildren();selectControl('enabled','Alarmstatus',[{value:1,label:'Alarmen ingeschakeld'},{value:0,label:'Alarmen onderdrukt'}]);for(let [key,title,group] of [['vent','Ventilatievorm (sVent)','enums'],['supp','sVSupp','enums'],['alarm','Apparaatalarm','alarms'],['inop','INOP','inops'],['general','General INOP','general']])selectControl(key,title,state.profile[group]);el('primary').replaceChildren();el('measure').replaceChildren();el('settings').replaceChildren();for(let s of state.profile.signals){let l=document.createElement('label');l.append((({FIO_2:'FiO₂',RRaw:'RR'})[s.name]||s.name)+(s.unit?' ('+s.unit+')':''));let i=document.createElement('input');i.type='number';i.id='v_'+s.name;i.step=s.scale;i.min=s.minimum;i.max=s.maximum;i.value=state.values[s.name]??'';i.addEventListener('input',scheduleApply);l.append(i);let sm=document.createElement('small');sm.textContent=`${s.range_basis==='percentage'?'Bereik':s.range_basis==='nonnegative'?'Niet-negatief; protocolmax.':'Protocolbereik'} ${s.minimum} tot ${s.maximum} ${s.unit||''} · stap ${s.scale}`;l.append(sm);el(s.kind==='SETTING NUMERIC'?'settings':(['PIP','PEEP','FIO_2','RRaw'].includes(s.name)?'primary':'measure')).append(l)}rendered=true}
+function config(){let v={},s={};for(let sig of state.profile.signals)v[sig.name]=el('v_'+sig.name).value;for(let k of Object.keys(state.status))if(k!=='mode')s[k]=+el('s_'+k).value;s.mode=+el('ventilationMode').value.split(':')[1];return {profile:+el('profile').value,values:v,status:s}}
 function scheduleApply(){
+ if(changingProfile)return;
  clearTimeout(applyTimer);
  revision++;
  el('saved').textContent='Wijzigingen worden verwerkt…';
@@ -79,27 +95,25 @@ async function start(){if(await apply())await post('/api/start',{port:el('port')
 let changingProfile=false;
 async function changeProfile(){
  if(changingProfile)return;
- const selectedProfile=+el('profile').value;
- const previousProfile=state.profile.number;
+ const [selectedProfile,selectedMode]=el('ventilationMode').value.split(':').map(Number);
+ const data=config();
  const wasConnected=state.connected;
+ const needsRestart=selectedProfile!==state.profile.number;
  const connection={port:el('port').value,baud:+el('baud').value};
- changingProfile=true;el('profile').disabled=true;
+ changingProfile=true;el('ventilationMode').disabled=true;
+ for(const input of document.querySelectorAll('#controls select, .grid input'))input.disabled=true;
  clearTimeout(applyTimer);revision++;
  try{
   await configQueue;
-  if(wasConnected && !await post('/api/stop',{})){
-   el('profile').value=previousProfile;return;
-  }
-  let data=config();data.profile=selectedProfile;
-  // Profielgebonden keuzen worden bij een wissel teruggezet naar de lege keuze.
-  for(const key of ['mode','vent','supp','alarm','inop','general'])data.status[key]=0;
+  if(needsRestart && wasConnected && !await post('/api/stop',{}))return;
+  data.profile=selectedProfile;data.status.mode=selectedMode;
+  if(needsRestart)for(const key of ['vent','supp','alarm','inop','general'])data.status[key]=0;
   const ok=await post('/api/config',data);
-  if(ok && wasConnected)await post('/api/start',connection);
-  state=await(await fetch('/api/state')).json();
-  render();
-  if(ok)el('saved').textContent=state.connected?'Profiel gewijzigd; verbinding opnieuw gestart.':'Profiel gewijzigd.';
- }catch(error){el('err').textContent=error.message;el('profile').value=previousProfile}
- finally{changingProfile=false;el('profile').disabled=false}
+  if(needsRestart && wasConnected)await post('/api/start',connection);
+  state=await(await fetch('/api/state')).json();render();
+  if(ok)el('saved').textContent='Beademingsmodus toegepast.';
+ }catch(error){el('err').textContent=error.message}
+ finally{changingProfile=false;el('ventilationMode').disabled=false;el('ventilationMode').value=state.profile.number+':'+state.status.mode;for(const input of document.querySelectorAll('#controls select, .grid input'))input.disabled=false}
 }
-async function poll(){try{state=await(await fetch('/api/state')).json();if(!rendered)render();el('profile').disabled=changingProfile;el('startButton').disabled=state.connected;el('startButton').classList.toggle('running',state.connected);el('startButton').classList.toggle('stopped',!state.connected);el('startButton').textContent=state.connected?'Simulatie loopt':'Start simulator';el('stopButton').disabled=!state.connected;el('status').classList.toggle('connected',state.connected);el('status').textContent=(state.connected?'Luistert':'Gestopt')+` · RX ${state.rx} bytes · TX ${state.tx} antwoorden`;if(state.error)el('err').textContent=state.error;let log=el('log'),bottom=log.scrollHeight-log.scrollTop-log.clientHeight<30;log.textContent=state.logs.join('\n');if(bottom)log.scrollTop=log.scrollHeight}catch(e){el('status').textContent='Lokale server niet bereikbaar'}setTimeout(poll,1000)}poll();
+async function poll(){try{const nextState=await(await fetch('/api/state')).json();if(changingProfile){setTimeout(poll,1000);return}state=nextState;if(!rendered)render();el('ventilationMode').disabled=changingProfile;el('startButton').disabled=state.connected;el('startButton').classList.toggle('running',state.connected);el('startButton').classList.toggle('stopped',!state.connected);el('startButton').textContent=state.connected?'Simulatie loopt':'Start simulator';el('stopButton').disabled=!state.connected;el('status').classList.toggle('connected',state.connected);el('status').textContent=(state.connected?'Luistert':'Gestopt')+` · RX ${state.rx} bytes · TX ${state.tx} antwoorden`;if(state.error)el('err').textContent=state.error;let log=el('log'),bottom=log.scrollHeight-log.scrollTop-log.clientHeight<30;log.textContent=state.logs.join('\n');if(bottom)log.scrollTop=log.scrollHeight}catch(e){el('status').textContent='Lokale server niet bereikbaar'}setTimeout(poll,1000)}poll();
 </script></html>

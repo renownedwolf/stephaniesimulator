@@ -102,6 +102,34 @@ class ProtocolTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     response(definition, {"PIP": 200}, status)
 
+    def test_mode_catalogue_and_choices(self):
+        """Controleer de moduskeuzen en ventilatievormen van iedere protocoltabel."""
+        simulator = Simulator()
+        labels = set()
+        for definition in simulator.mode_catalogue:
+            for mode in definition["modes"]:
+                labels.add(mode["label"])
+                for vent in definition["vents"]:
+                    with self.subTest(
+                        profile=definition["number"], mode=mode["label"],
+                        vent=vent["label"],
+                    ):
+                        simulator.configure({
+                            "profile": definition["number"],
+                            "values": simulator.values,
+                            "status": dict(
+                                simulator.status, mode=mode["value"],
+                                vent=vent["value"], supp=0,
+                            ),
+                        })
+                        self.assertEqual(simulator.p["number"], definition["number"])
+                        self.assertEqual(simulator.status["mode"], mode["value"])
+                        self.assertEqual(simulator.status["vent"], vent["value"])
+        self.assertTrue(
+            {"SIMV", "SIMV+", "CMV", "ACV", "ACV+", "CPAP", "PAV", "HFO", "HiFlow"}
+            <= labels
+        )
+
     def test_serial_roundtrip(self):
         master, slave = pty.openpty()
         self.addCleanup(os.close, slave)

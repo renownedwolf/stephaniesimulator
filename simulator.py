@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from protocol import profile, response, Parser
 
-VERSION = "1.6"
+VERSION = "1.7"
 DEFAULT_PORT = "/dev/cu.usbserial-FTF8UHHF"
 ROOT = Path(__file__).parent
 SUPPORTED_BAUDRATES = (1200, 2400, 4800, 9600, 19200)
@@ -35,6 +35,11 @@ class Simulator:
         self.tx = 0
         self.error = ""
         self.p = profile(1)
+        self.mode_catalogue = [
+            {"number": number, "modes": definition["modes"], "vents": definition["enums"]}
+            for number in range(1, 5)
+            for definition in [profile(number)]
+        ]
         self.values = {s["name"]: None for s in self.p["signals"]}
         self.values.update(
             PEEP=5,
@@ -77,6 +82,7 @@ class Simulator:
             }
             return dict(
                 profile=profile_data,
+                mode_catalogue=self.mode_catalogue,
                 values=self.values,
                 status=self.status,
                 connected=self.port is not None,
@@ -120,7 +126,7 @@ class Simulator:
             response(
                 selected_profile, values, status
             )  # Volledige validatie vóór vervanging van de configuratie als één geheel.
-            self.selected_profile, self.values, self.status = (
+            self.p, self.values, self.status = (
                 selected_profile,
                 values,
                 status,
