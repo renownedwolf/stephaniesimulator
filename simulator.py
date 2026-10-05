@@ -4,6 +4,8 @@
 import argparse
 import json
 import logging
+import signal
+import sys
 import threading
 import time
 import webbrowser
@@ -281,6 +283,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": str(e)}, 400)
 
 
+def _request_shutdown(signum, frame):
+    """Onderbreek de hoofdthread zodat verbindingen ordelijk worden gesloten."""
+    raise KeyboardInterrupt
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--web-port", type=int, default=8765)
@@ -291,7 +298,17 @@ def main():
         level=logging.INFO,
         format="%(asctime)s %(message)s",
     )
-    server = ThreadingHTTPServer(("127.0.0.1", args.web_port), Handler)
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.web_port), Handler)
+    except OSError as error:
+        print(
+            f"Webserver kan niet starten op poort {args.web_port}: {error}.\n"
+            "Controleer of een eerdere simulator nog actief of gepauzeerd is.\n"
+            "Beëindig deze met Ctrl+C; Ctrl+Z pauzeert het programma.",
+            file=sys.stderr,
+        )
+        return 1
+    signal.signal(signal.SIGTERM, _request_shutdown)
     print("Stephanie SIMULATIE — alleen testopstelling zonder patiënt.")
     print(f"Open http://127.0.0.1:{args.web_port}")
     if not args.no_browser:
@@ -301,9 +318,12 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        SIM.stop()
-        server.server_close()
+        try:
+            SIM.stop()
+        finally:
+            server.server_close()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
