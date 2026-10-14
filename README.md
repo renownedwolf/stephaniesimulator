@@ -19,7 +19,7 @@ bash Start.command
 
 De eerste start maakt een lokale Python-omgeving en installeert pyserial; internet is hiervoor nodig. Daarna opent de bediening op http://127.0.0.1:8765. Als de browser niet opent, open dit adres zelf.
 
-3. De poort staat op `/dev/cu.usbserial-FTF8UHHF`. Kies de baudrate die ook voor de EC10 is ingesteld; 19200 is vooraf ingevuld, maar dit is geen automatische detectie.
+3. Kies de seriële poort uit de dropdown met alle aanwezige `/dev/cu*`-poorten. `/dev/cu.usbserial-FTF8UHHF` wordt vooraf geselecteerd als deze beschikbaar is; anders de eerste beschikbare poort. Klik na het aansluiten van een andere adapter op **Poorten verversen**, bijvoorbeeld om `/dev/cu.PL2303G-USBtoUART10` te kiezen. Stop de simulator vóór een poortwissel. Kies de baudrate die ook voor de EC10 is ingesteld; 19200 is vooraf ingevuld, maar dit is geen automatische detectie.
 4. Laat eerst profiel 1 actief. Controleer de testwaarden en klik Start simulator.
 5. De simulator wacht op de aanvragen van de EC10. Herkenning levert de bijbehorende specificatietabel; meetaanvragen leveren actuele ingestelde testwaarden.
 6. Wijzig waarden of alarmen en klik Waarden toepassen. Stop vóór een profielwissel en start daarna opnieuw; de monitor kan opnieuw herkenning nodig hebben.

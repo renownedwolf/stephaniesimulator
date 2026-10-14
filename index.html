@@ -295,11 +295,10 @@
       </header>
       <div class="toolbar" aria-label="Simulatorbediening">
         <label class="port"
-          >Seriële poort<input
-            id="port"
-            value="/dev/cu.usbserial-FTF8UHHF"
-            spellcheck="false"
-        /></label>
+          >Seriële poort<select id="port" data-default="/dev/cu.usbserial-FTF8UHHF" disabled>
+            <option value="">Poorten laden…</option>
+          </select></label>
+        <button id="refreshPortsButton" class="secondary">Poorten verversen</button>
         <label
           >Baudrate<select id="baud">
             <option>1200</option>
@@ -542,11 +541,41 @@
         return ok;
       }
       async function start() {
+        if (!el("port").value) {
+          el("err").textContent = "Kies eerst een beschikbare seriële poort.";
+          return;
+        }
         if (await apply())
           await post("/api/start", {
             port: el("port").value,
             baud: +el("baud").value,
           });
+      }
+      async function refreshPorts() {
+        const picker = el("port");
+        const previous = picker.value;
+        el("refreshPortsButton").disabled = true;
+        try {
+          const response = await fetch("/api/ports");
+          if (!response.ok) throw new Error("Seriële poorten ophalen mislukt.");
+          const ports = await response.json();
+          const preferred = state?.port || picker.dataset.default;
+          picker.replaceChildren();
+          for (const port of ports) picker.append(new Option(port, port));
+          if (!ports.length)
+            picker.append(new Option("Geen seriële poorten gevonden", ""));
+          picker.value = ports.includes(previous)
+            ? previous
+            : ports.includes(preferred)
+              ? preferred
+              : ports[0] || "";
+        } catch (error) {
+          el("err").textContent = error.message;
+        } finally {
+          picker.disabled = !!state?.connected || !picker.value;
+          el("refreshPortsButton").disabled = !!state?.connected;
+          el("startButton").disabled = !!state?.connected || !picker.value;
+        }
       }
       async function changeProfile() {
         if (changingProfile) return;
@@ -600,7 +629,9 @@
           state = nextState;
           if (!rendered) render();
           el("ventilationMode").disabled = changingProfile;
-          el("startButton").disabled = state.connected;
+          el("startButton").disabled = state.connected || !el("port").value;
+          el("port").disabled = state.connected || !el("port").value;
+          el("refreshPortsButton").disabled = state.connected;
           el("startButton").classList.toggle("running", state.connected);
           el("startButton").classList.toggle("stopped", !state.connected);
           el("startButton").textContent = state.connected
@@ -632,7 +663,12 @@
         el("startButton").addEventListener("click", start);
         el("stopButton").addEventListener("click", () => post("/api/stop", {}));
         el("ventilationMode").addEventListener("change", changeProfile);
+        el("refreshPortsButton").addEventListener("click", refreshPorts);
+        el("port").addEventListener("change", () => {
+          el("startButton").disabled = !!state?.connected || !el("port").value;
+        });
         poll();
+        refreshPorts();
       }
     </script>
   </body>

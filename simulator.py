@@ -246,7 +246,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/ports":
             from serial.tools import list_ports
 
-            return self.send_json([p.device for p in list_ports.comports()])
+            ports = (
+                [str(path) for path in Path("/dev").glob("cu*")]
+                if sys.platform == "darwin"
+                else [p.device for p in list_ports.comports()]
+            )
+            return self.send_json(sorted(set(ports)))
         if self.path in ("/", "/index.html"):
             body = (ROOT / "index.html").read_bytes()
             self.send_response(200)
