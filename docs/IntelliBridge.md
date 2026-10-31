@@ -21,10 +21,11 @@ beschikbaar te zijn.
 
 De interface toont SIMV+ als DUOPAP / SIMV+, STBY als Standby en SPO2 als
 SpO₂ (protocoloptie). De oorspronkelijke bytes en indices blijven behouden.
-Bij een wissel binnen dezelfde tabel blijft de verbinding actief. Een wissel
-naar een andere tabel stopt en herstart de seriële verbinding. De EC10 moet
-dan opnieuw de apparaatspecificatie aanvragen; alleen het heropenen van de
-laptoppoort garandeert dat niet. Controleer dit op de testopstelling.
+Bij een wissel binnen dezelfde tabel blijft de verbinding actief. Vanaf versie 1.8 blijft ook bij een wissel
+naar een andere tabel de seriële poort open en de leeslus actief. De gewijzigde
+identificatie kan wel tot herherkenning door EC10 leiden. Dat gedrag moet op de
+testopstelling worden vastgesteld; de oorspronkelijke tabellen garanderen geen
+ononderbroken monitorweergave.
 
 Meetwaarden blijven behouden. Bij een tabelwissel worden sVent, sVSupp en de
 alarm-/INOP-keuzen teruggezet naar Geen/leeg, omdat hun indices tabelgebonden

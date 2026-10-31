@@ -22,7 +22,7 @@ De eerste start maakt een lokale Python-omgeving en installeert pyserial; intern
 3. Kies de seriële poort uit de dropdown met alle aanwezige `/dev/cu*`-poorten. `/dev/cu.usbserial-FTF8UHHF` wordt vooraf geselecteerd als deze beschikbaar is; anders de eerste beschikbare poort. Klik na het aansluiten van een andere adapter op **Poorten verversen**, bijvoorbeeld om `/dev/cu.PL2303G-USBtoUART10` te kiezen. Stop de simulator vóór een poortwissel. Kies de baudrate die ook voor de EC10 is ingesteld; 19200 is vooraf ingevuld, maar dit is geen automatische detectie.
 4. Laat eerst profiel 1 actief. Controleer de testwaarden en klik Start simulator.
 5. De simulator wacht op de aanvragen van de EC10. Herkenning levert de bijbehorende specificatietabel; meetaanvragen leveren actuele ingestelde testwaarden.
-6. Wijzig waarden of alarmen en klik Waarden toepassen. Stop vóór een profielwissel en start daarna opnieuw; de monitor kan opnieuw herkenning nodig hebben.
+6. Wijzig waarden of alarmen en klik Waarden toepassen. Profielwissels worden zonder sluiten van de seriële poort toegepast; de monitor kan door de gewijzigde profielidentificatie opnieuw herkenning nodig hebben.
 7. Stop sluit de seriële verbinding. Ctrl+C in Terminal stopt ook de lokale server.
 
 ## Wat is geïmplementeerd
@@ -73,3 +73,25 @@ Extra tests dekken de 15-byte herkenning op iedere fragmentgrens, herhaalde herk
 Waarden toepassen werkt tijdens de actieve verbinding en vervangt de waarden zonder de seriële poort te sluiten. De EC10 ontvangt de gewijzigde waarden bij de volgende meetaanvraag, normaal ongeveer elke twee seconden. Er worden geen ongevraagde telegrammen verstuurd. De bediening bevestigt de wijziging en voorkomt browsercache van de oude interface. Profielwissels zijn tijdens de verbinding geblokkeerd; wijzigingen van meetwaarden, instellingen en alarmen binnen hetzelfde profiel werken direct via Waarden toepassen.
 
 De seriële test controleert dat PIP, PEEP, FiO2 en alarmstatus wijzigen in het volgende antwoord terwijl exact dezelfde verbinding en leeslus actief blijven.
+
+## Versie 1.8: profielwissel zonder poortherstart
+
+De moduskeuze sluit en heropent de seriële poort niet meer bij een tabelwissel.
+De backend accepteert de wissel tijdens de verbinding en vervangt profiel,
+waarden en status onder hetzelfde slot. Een meetantwoord bevat daardoor steeds
+één volledige configuratie; de bestaande leeslus blijft actief. De oorspronkelijke
+specificatie en identificatie van ieder profiel blijven behouden.
+
+Dit verwijdert de onderbreking die de simulator zelf veroorzaakte. Het garandeert
+niet dat EC10/IntelliVue zonder onderbreking blijft weergeven: de identificatie
+verandert en de monitor kan opnieuw de specificatie opvragen. Controleer in het
+hardwarelog de laatste oude TX-data, de eerste nieuwe TX-data, eventuele nieuwe
+RX-specificatieaanvragen en de monitorweergave. De simulator stuurt alleen een
+specificatie als antwoord op een specificatieaanvraag.
+
+Ook de aangeleverde EVE-profielen hebben verschillende identificaties. Hun
+bestanden bewijzen geen onderbreking bij een echt EVE-apparaat. Voor volledig
+ononderbroken overdracht over modusgrenzen is, als EC10 werkelijk herinitialiseert,
+een door apparaat en ontvanger ondersteunde vaste specificatietabel met alle
+benodigde modus-/enumteksten nodig. Alleen een identificatie vastzetten is onjuist:
+dezelfde modusindex heeft per tabel een andere betekenis.
