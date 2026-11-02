@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from protocol import profile, response, Parser
 
-VERSION = "1.8"
+VERSION = "1.7"
 DEFAULT_PORT = "/dev/cu.usbserial-FTF8UHHF"
 ROOT = Path(__file__).parent
 SUPPORTED_BAUDRATES = (1200, 2400, 4800, 9600, 19200)
@@ -99,6 +99,8 @@ class Simulator:
     def configure(self, data):
         """Valideer alle instellingen voordat de actieve configuratie wordt vervangen."""
         with self.lock:
+            if self.port is not None and int(data["profile"]) != self.p["number"]:
+                raise ValueError("Stop eerst voordat je een ander profiel kiest.")
             selected_profile = profile(int(data["profile"]))
             values = {
                 signal["name"]: (

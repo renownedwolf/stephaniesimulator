@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ISALA Stephanie 5 simulator versie 1.8</title>
+    <title>ISALA Stephanie 5 simulator versie 1.7</title>
     <style>
       :root {
         font:
@@ -288,7 +288,7 @@
     <main>
       <header>
         <div>
-          <h1>ISALA Stephanie 5 simulator versie 1.8</h1>
+          <h1>ISALA Stephanie 5 simulator versie 1.7</h1>
           <p>Open Interface · 44 numerics · beademingsmodi</p>
         </div>
         <span class="badge">SIMULATIE</span>
@@ -583,7 +583,9 @@
           .value.split(":")
           .map(Number);
         const data = config();
-        const profileChanged = selectedProfile !== state.profile.number;
+        const wasConnected = state.connected;
+        const needsRestart = selectedProfile !== state.profile.number;
+        const connection = { port: el("port").value, baud: +el("baud").value };
         changingProfile = true;
         el("ventilationMode").disabled = true;
         for (const input of document.querySelectorAll(
@@ -594,12 +596,16 @@
         revision++;
         try {
           await configQueue;
+          if (needsRestart && wasConnected && !(await post("/api/stop", {})))
+            return;
           data.profile = selectedProfile;
           data.status.mode = selectedMode;
-          if (profileChanged)
+          if (needsRestart)
             for (const key of ["vent", "supp", "alarm", "inop", "general"])
               data.status[key] = 0;
           const ok = await post("/api/config", data);
+          if (needsRestart && wasConnected)
+            await post("/api/start", connection);
           state = await (await fetch("/api/state")).json();
           render();
           if (ok) el("saved").textContent = "Beademingsmodus toegepast.";

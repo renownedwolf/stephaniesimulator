@@ -168,48 +168,6 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(changed[38:40], bytes.fromhex("002d"))  # FiO₂ van 45%.
         self.assertEqual(simulator.tx, 3)
 
-    def test_live_profile_changes(self):
-        """Wissel alle tabellen op één poort en lees nieuwe data en specificaties."""
-        master, slave = pty.openpty()
-        self.addCleanup(os.close, slave)
-        self.addCleanup(os.close, master)
-        os.set_blocking(master, False)
-        simulator = Simulator()
-        self.addCleanup(simulator.stop)
-        simulator.start(os.ttyname(slave), 19200)
-        connection, worker = simulator.port, simulator.thread
-        for number in (1, 2, 3, 4, 1):
-            with self.subTest(profile=number):
-                definition = profile(number)
-                simulator.configure({
-                    "profile": number,
-                    "values": simulator.values,
-                    "status": dict(alarm_status(), mode=1, vent=1),
-                })
-                telegram = exchange(master, DATA_REQUEST, DATA_RESPONSE_BYTES)
-                self.assertEqual(telegram[6:10], bytes.fromhex(definition["identity"]))
-                self.assertEqual(telegram[-5:-2], bytes([1, 1, 0]))
-                self.assertEqual(crc(telegram[:-2]), int.from_bytes(telegram[-2:], "big"))
-                self.assertEqual(
-                    exchange(master, SPEC_REQUEST, len(definition["spec"])),
-                    definition["spec"],
-                )
-                self.assertIs(simulator.port, connection)
-                self.assertIs(simulator.thread, worker)
-                self.assertTrue(worker.is_alive())
-                self.assertTrue(connection.is_open)
-        previous = simulator.p
-        with self.assertRaises(ValueError):
-            simulator.configure({
-                "profile": 2, "values": simulator.values,
-                "status": dict(alarm_status(), mode=255),
-            })
-        self.assertIs(simulator.p, previous)
-        self.assertEqual(
-            exchange(master, DATA_REQUEST, DATA_RESPONSE_BYTES),
-            response(simulator.p, simulator.values, simulator.status),
-        )
-
 
 if __name__ == "__main__":
     unittest.main()
