@@ -343,7 +343,7 @@
         <div class="device-top"><div><strong>STEPHANIE</strong><span>5 · SIMULATOR</span></div><div class="device-info">SpO₂ · Open Interface</div><button id="modeButton" aria-haspopup="dialog">Beademingsvorm kiezen ▾</button></div>
         <div class="monitor">
           <div class="measured"><h2>Gemeten waarden</h2><div id="primary" class="grid primary"></div></div>
-          <div class="waveforms"><div id="modelNote" class="wave-caption">Passieve long · berekende curven</div><canvas id="waves" aria-label="Drie illustratieve curven: P (mbar), V̇ (l/min) en V (ml)"></canvas><div class="wave-footer">4 seconden <span id="profileLabel"></span></div></div>
+          <div class="waveforms"><div id="modelNote" class="wave-caption">Passieve long · berekende curven</div><canvas id="waves" aria-label="Drie berekende curven: P (mbar), Flow (l/min) en V (ml)"></canvas><div class="wave-footer">4 seconden <span id="profileLabel"></span></div></div>
           <div class="setpoints"><h2>Ingestelde waarden</h2><div id="settings" class="grid"></div></div>
         </div>
         <nav class="device-nav" aria-label="Schermbediening"><button id="valuesButton">▤ Meetwaarden</button><button id="alarmsButton">♧ Alarmen</button><button id="freezeButton" aria-pressed="false">Ⅱ Freeze</button><button id="parametersButton">⚙ Parameters</button></nav>
@@ -720,7 +720,7 @@
 
         const axes = [
           {label: "P (mbar)", min: -10, max: 25, ticks: [-10, -5, 0, 5, 10, 15, 20, 25]},
-          {label: "V̇ (l/min)", min: -4, max: 4, ticks: [-4, -2, 0, 2, 4]},
+          {label: "Flow (l/min)", min: -4, max: 4, ticks: [-4, -2, 0, 2, 4]},
           {label: "V (ml)", min: 0, max: 8, ticks: [0, 2, 4, 6, 8]},
         ];
         for (const [row, axis] of axes.entries()) {
