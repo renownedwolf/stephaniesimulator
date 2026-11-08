@@ -350,7 +350,7 @@
       </div>
       <dialog id="modeDialog"><div class="dialog-heading"><h2>Beademingsvorm</h2><button id="closeMode" class="secondary">Sluiten</button></div><p>Kies een modus. De bijbehorende IntelliBridge-tabel wordt automatisch geselecteerd.</p><input type="hidden" id="profile"><label>Beademingsmodus (sVMode)<select id="ventilationMode"></select></label><div id="modeChoices"></div><p class="hint">PC/VC en invasief/non-invasief zijn apart beschikbaar onder Parameters. De knop toont de protocolkeuze; niet alle combinaties zijn klinisch beschikbaar.</p></dialog>
       <details id="extraValues"><summary>Overige gemeten waarden</summary><div id="measure" class="grid"></div></details>
-      <details id="parameterPanel"><summary>Beademing en alarmen · Parameters</summary><div class="grid" id="lungControls">
+      <details id="parameterPanel"><summary>Beademing en alarmen · Parameters</summary><p class="hint">Standaard: EasyLung Neonatal · C 1 ml/mbar · R 200 mbar/(l/s) · geen lek · bereik 0–50 ml. Andere longparameters maken hiervan een aangepast model.</p><div class="grid" id="lungControls">
 <label>Compliantie (ml/mbar)<input id="lung_compliance" type="number" min="0.01" max="100" step="0.01"></label>
 <label>Weerstand (mbar/(l/s))<input id="lung_resistance" type="number" min="1" max="1000" step="1"></label>
 <label>Lekkage (l/min/mbar)<input id="lung_leak" type="number" min="0" max="1" step="0.001"></label>

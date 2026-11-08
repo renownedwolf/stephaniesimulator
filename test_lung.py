@@ -14,8 +14,8 @@ class LungTests(unittest.TestCase):
 
     def test_rc_solution_and_conservation(self):
         _, measured, wave = self.run_model()
-        tau = .5 / 1000 * 50
-        expected = 7.5 * (1 - math.exp(-.4 / tau)) * (1 - math.exp(-1.1 / tau)) / (1 - math.exp(-1.5 / tau))
+        tau = 1 / 1000 * 200
+        expected = 15 * (1 - math.exp(-.4 / tau)) * (1 - math.exp(-1.1 / tau)) / (1 - math.exp(-1.5 / tau))
         self.assertAlmostEqual(measured['TVex'], expected)
         self.assertAlmostEqual(measured['MVexp'], expected * 40 / 1000)
         self.assertAlmostEqual(measured['Pmean'], 9)
@@ -40,6 +40,15 @@ class LungTests(unittest.TestCase):
             else:
                 self.assertIsNone(measured['TVex'])
                 self.assertEqual(wave['samples'], [])
+
+    def test_neonatal_preset_and_volume_limit(self):
+        params, measured, wave = self.run_model()
+        self.assertEqual(params, dict(compliance=1, resistance=200, leak=0))
+        self.assertIn("EasyLung Neonatal", wave['note'])
+        self.assertAlmostEqual(measured['TVex'], 12.923, delta=.01)
+        self.values.update(sPIP=90, sInsTi=1)
+        with self.assertRaisesRegex(ValueError, "50 ml"):
+            self.run_model()
 
     def test_spo2_and_invalid_configuration_are_preserved(self):
         sim = Simulator()

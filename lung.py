@@ -1,7 +1,7 @@
 """Periodieke, passieve ééncompartimentlong met drukgestuurde ademhaling."""
 import math
 
-DEFAULT_LUNG = {"compliance": 0.5, "resistance": 50.0, "leak": 0.0}
+DEFAULT_LUNG = {"compliance": 1.0, "resistance": 200.0, "leak": 0.0}
 
 
 def simulate(values, settings, mode, vent):
@@ -30,6 +30,9 @@ def simulate(values, settings, mode, vent):
     a = math.exp(-ti / tau) if not cpap else 0
     b = math.exp(-te / tau) if not cpap else 0
     vmax = c * delta * (1 - a) / (1 - a * b) if not cpap else 0
+    neonatal = params == DEFAULT_LUNG
+    if neonatal and max(0, c * peep + vmax) * 1000 > 50:
+        raise ValueError("EasyLung Neonatal: berekend totaalvolume boven 50 ml; verlaag de druk. Het eindstopgedrag is niet gemodelleerd.")
     vmin = vmax * b
     samples = []
     for i in range(601):
@@ -54,4 +57,4 @@ def simulate(values, settings, mode, vent):
                     RRaw=0 if cpap else rr, InsTi=None if cpap else ti,
                     ExpTi=None if cpap else te)
     return params, measured, {"samples": samples, "period": period,
-        "note": "Passieve stationaire drukgestuurde long · geen spontane ademhaling" + (" · CPAP: geen teugvolume" if cpap else "")}
+        "note": ("EasyLung Neonatal · C 1 ml/mbar · R 200 mbar/(l/s) · 0–50 ml" if neonatal else "Passieve long · aangepaste parameters") + " · geen spontane ademhaling" + (" · CPAP: geen teugvolume" if cpap else "")}

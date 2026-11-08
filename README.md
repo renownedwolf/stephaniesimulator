@@ -106,7 +106,13 @@ instellingen. Onder Parameters staan compliantie (ml/mbar), weerstand
 Het ééncompartimentmodel berekent een stationaire drukgestuurde cyclus uit
 Pinsp (absolute inspiratiedruk), PEEP, frequentie en Tinsp. De expiratie duurt
 60/frequentie minus Tinsp; sExpTi en sIE sturen het model niet aan. De defaults
-zijn 0,5 ml/mbar compliantie en 50 mbar/(l/s) weerstand. Het model levert
+zijn die van de EasyLung Neonatal uit de aangeleverde tabel: 1 ml/mbar
+compliantie, 200 mbar/(l/s) weerstand en geen lekkage. Bij dit preset wordt een
+berekend totaalvolume (inclusief PEEP-vulling) boven 50 ml geweigerd; het
+niet-lineaire gedrag bij de mechanische eindstop is niet bekend en wordt niet
+nagebootst. Het blijft een lineaire benadering, geen gekalibreerde replica.
+Wijzigingen aan C, R of lekkage schakelen naar aangepaste longparameters zonder
+deze specifieke presetlimiet. Het model levert
 Pmean, inspiratoir/expiratoir teugvolume, minuutvolume en drie curven. Dezelfde
 berekende meetwaarden worden via IntelliBridge aangeboden, afgerond op de
 protocolresolutie. De curven gebruiken de ongeronde modeldata.
