@@ -693,6 +693,8 @@
         }
       }
       let frozen = false, waveTime = 0, previousFrame = 0;
+      const SWEEP_SECONDS = 4, WAVE_SAMPLE_SECONDS = 0.01;
+      let waveHistory = [], nextWaveSample = 0;
       function drawWaves(time) {
         const canvas = el("waves"), context = canvas.getContext("2d");
         if (!frozen) waveTime += previousFrame ? Math.min(time - previousFrame, 100) / 1000 : 0;
@@ -701,7 +703,20 @@
         canvas.width = Math.round(rect.width * ratio); canvas.height = Math.round(rect.height * ratio);
         context.scale(ratio, ratio);
         const w = rect.width, h = rect.height / 3;
-        const value = (name, fallback) => {const input = el("v_" + name); return input?.value !== "" && Number.isFinite(Number(input?.value)) ? Number(input.value) : fallback;};
+        const samples = state?.waveform?.samples || [];
+        if (!samples.length) {
+          waveHistory = [];
+          nextWaveSample = waveTime;
+        } else if (!frozen) {
+          while (nextWaveSample <= waveTime) {
+            const position = (nextWaveSample % state.waveform.period) / state.waveform.period * (samples.length - 1);
+            const index = Math.floor(position), fraction = position - index;
+            waveHistory.push({time: nextWaveSample, values: samples[index].map((value, row) =>
+              value * (1 - fraction) + samples[Math.min(index + 1, samples.length - 1)][row] * fraction)});
+            nextWaveSample += WAVE_SAMPLE_SECONDS;
+          }
+          waveHistory = waveHistory.filter(point => point.time >= waveTime - SWEEP_SECONDS);
+        }
 
         const axes = [
           {label: "P (mbar)", min: -10, max: 25, ticks: [-10, -5, 0, 5, 10, 15, 20, 25]},
@@ -732,17 +747,30 @@
           }
           context.save();
           context.beginPath(); context.rect(left, chartTop, Math.max(0, right - left), chartBottom - chartTop); context.clip();
-          context.beginPath(); context.moveTo(left, baseline);
-          for (let x = left; x <= right; x++) {
-            const samples = state?.waveform?.samples || [];
-            if (!samples.length) break;
-            const phase = ((waveTime + (x - left) / (right - left) * 4) % state.waveform.period) / state.waveform.period;
-            const position = phase * (samples.length - 1), index = Math.floor(position), fraction = position - index;
-            const sample = samples[index][row] * (1 - fraction) + samples[Math.min(index + 1, samples.length - 1)][row] * fraction;
-            context.lineTo(x, y(sample));
+          const segments = [];
+          let segment = [], previousSweep = null;
+          for (const point of waveHistory) {
+            // Wisruimte vóór de schrijfkop, ook na terugkeer naar links.
+            if (point.time < waveTime - SWEEP_SECONDS + 0.08) continue;
+            const sweep = Math.floor(point.time / SWEEP_SECONDS);
+            if (sweep !== previousSweep && segment.length) {
+              segments.push(segment); segment = [];
+            }
+            segment.push({x: left + (point.time % SWEEP_SECONDS) / SWEEP_SECONDS * (right - left), y: y(point.values[row])});
+            previousSweep = sweep;
           }
-          context.lineTo(right, baseline); context.closePath();
-          context.fillStyle = ["#61b943b0", "#bf77b4a0", "#8e79b9a0"][row]; context.fill();
+          if (segment.length) segments.push(segment);
+          for (const points of segments) {
+            context.beginPath(); context.moveTo(points[0].x, baseline);
+            for (const point of points) context.lineTo(point.x, point.y);
+            context.lineTo(points.at(-1).x, baseline); context.closePath();
+            context.fillStyle = ["#61b943b0", "#bf77b4a0", "#8e79b9a0"][row]; context.fill();
+          }
+          if (waveHistory.length) {
+            const cursor = left + (waveTime % SWEEP_SECONDS) / SWEEP_SECONDS * (right - left);
+            context.strokeStyle = "#39728c";
+            context.beginPath(); context.moveTo(cursor, chartTop); context.lineTo(cursor, chartBottom); context.stroke();
+          }
           context.restore();
           context.textAlign = "left";
         }
