@@ -343,14 +343,18 @@
         <div class="device-top"><div><strong>STEPHANIE</strong><span>5 · SIMULATOR</span></div><div class="device-info">SpO₂ · Open Interface</div><button id="modeButton" aria-haspopup="dialog">Beademingsvorm kiezen ▾</button></div>
         <div class="monitor">
           <div class="measured"><h2>Gemeten waarden</h2><div id="primary" class="grid primary"></div></div>
-          <div class="waveforms"><div class="wave-caption">Curven · illustratieve animatie, geen longmodel</div><canvas id="waves" aria-label="Drie illustratieve curven: P (mbar), V̇ (l/min) en V (ml)"></canvas><div class="wave-footer">4 seconden <span id="profileLabel"></span></div></div>
+          <div class="waveforms"><div id="modelNote" class="wave-caption">Passieve long · berekende curven</div><canvas id="waves" aria-label="Drie illustratieve curven: P (mbar), V̇ (l/min) en V (ml)"></canvas><div class="wave-footer">4 seconden <span id="profileLabel"></span></div></div>
           <div class="setpoints"><h2>Ingestelde waarden</h2><div id="settings" class="grid"></div></div>
         </div>
         <nav class="device-nav" aria-label="Schermbediening"><button id="valuesButton">▤ Meetwaarden</button><button id="alarmsButton">♧ Alarmen</button><button id="freezeButton" aria-pressed="false">Ⅱ Freeze</button><button id="parametersButton">⚙ Parameters</button></nav>
       </div>
       <dialog id="modeDialog"><div class="dialog-heading"><h2>Beademingsvorm</h2><button id="closeMode" class="secondary">Sluiten</button></div><p>Kies een modus. De bijbehorende IntelliBridge-tabel wordt automatisch geselecteerd.</p><input type="hidden" id="profile"><label>Beademingsmodus (sVMode)<select id="ventilationMode"></select></label><div id="modeChoices"></div><p class="hint">PC/VC en invasief/non-invasief zijn apart beschikbaar onder Parameters. De knop toont de protocolkeuze; niet alle combinaties zijn klinisch beschikbaar.</p></dialog>
       <details id="extraValues"><summary>Overige gemeten waarden</summary><div id="measure" class="grid"></div></details>
-      <details id="parameterPanel"><summary>Beademing en alarmen · Parameters</summary><div id="controls"></div><p class="hint">Links staat de alleen-lezen teruglezing van de instellingen rechts. Dit is een ideale simulatie, geen longmodel. Pmean, VTexp, MVexp en SpO₂ zijn nog niet berekend en tonen —. Leeg = niet beschikbaar. Instelbereiken zijn protocolgrenzen. Profielwissels houden de seriële poort open; de monitor kan opnieuw herkenning nodig hebben. Alarmstatus staat los van Genegeerd/Opgenomen op de EC10.</p></details>
+      <details id="parameterPanel"><summary>Beademing en alarmen · Parameters</summary><div class="grid" id="lungControls">
+<label>Compliantie (ml/mbar)<input id="lung_compliance" type="number" min="0.01" max="100" step="0.01"></label>
+<label>Weerstand (mbar/(l/s))<input id="lung_resistance" type="number" min="1" max="1000" step="1"></label>
+<label>Lekkage (l/min/mbar)<input id="lung_leak" type="number" min="0" max="1" step="0.001"></label>
+</div><div id="controls"></div><p class="hint">Links staat de alleen-lezen teruglezing van de instellingen rechts. Een passieve drukgestuurde long berekent de meetwaarden en curven. SpO₂ blijft handmatig instelbaar. Frequentie en Tinsp bepalen de cyclus; sExpTi is geen invoer voor dit model. CPAP heeft geen spontane ademhaling. HFO, PAV, HiFlow en VC zijn nog niet gemodelleerd. Leeg = niet beschikbaar. Instelbereiken zijn protocolgrenzen. Profielwissels houden de seriële poort open; de monitor kan opnieuw herkenning nodig hebben. Alarmstatus staat los van Genegeerd/Opgenomen op de EC10.</p></details>
       <details>
         <summary>Communicatielog</summary>
         <p class="hint">
@@ -436,6 +440,8 @@
         picker.value = state.profile.number + ":" + state.status.mode;
         renderControls();
         renderSignals();
+        for (const key of ["compliance", "resistance", "leak"])
+          el("lung_" + key).value = state.lung[key];
         updateModeDisplay();
         rendered = true;
       }
@@ -473,10 +479,10 @@
           input.min = signal.minimum;
           input.max = signal.maximum;
           input.value = state.values[signal.name] ?? "";
-          input.readOnly = PRIMARY_SIGNALS.has(signal.name);
+          input.readOnly = signal.kind !== "SETTING NUMERIC" && signal.name !== "SpO_2";
           if (input.readOnly) {
             input.placeholder = "—";
-            input.title = "Afgeleide simulatiewaarde; — = nog geen model beschikbaar";
+            input.title = "Berekende simulatiewaarde; — = niet beschikbaar";
           } else input.addEventListener("input", scheduleApply);
           label.append(input);
           let rangeHint = document.createElement("small");
@@ -520,6 +526,7 @@
           if (key !== "mode") status[key] = +el("s_" + key).value;
         status.mode = +el("ventilationMode").value.split(":")[1];
         return {
+          lung: Object.fromEntries(["compliance", "resistance", "leak"].map(key => [key, +el("lung_" + key).value])),
           profile: +el("profile").value,
           values: values,
           status: status,
@@ -534,6 +541,12 @@
       }
       async function apply(showValidation = true) {
         clearTimeout(applyTimer);
+        for (const input of document.querySelectorAll("#lungControls input")) {
+          if (!input.value || !input.checkValidity()) {
+            el("err").textContent = "Controleer de longparameters.";
+            return false;
+          }
+        }
         for (let sig of state.profile.signals) {
           let input = el("v_" + sig.name);
           if (!input.checkValidity()) {
@@ -642,11 +655,12 @@
           const nextState = await (await fetch("/api/state")).json();
           if (changingProfile) return;
           state = nextState;
+          el("modelNote").textContent = state.waveform.note;
           if (rendered) {
             updateModeDisplay();
-            for (const name of PRIMARY_SIGNALS) {
-              const input = el("v_" + name);
-              if (input) input.value = state.values[name] ?? "";
+            for (const signal of state.profile.signals) {
+              const input = el("v_" + signal.name);
+              if (input?.readOnly) input.value = state.values[signal.name] ?? "";
             }
           }
           if (!rendered) render();
@@ -688,7 +702,7 @@
         context.scale(ratio, ratio);
         const w = rect.width, h = rect.height / 3;
         const value = (name, fallback) => {const input = el("v_" + name); return input?.value !== "" && Number.isFinite(Number(input?.value)) ? Number(input.value) : fallback;};
-        const cycle = 60 / Math.max(1, value("RRaw", 40));
+
         const axes = [
           {label: "P (mbar)", min: -10, max: 25, ticks: [-10, -5, 0, 5, 10, 15, 20, 25]},
           {label: "V̇ (l/min)", min: -4, max: 4, ticks: [-4, -2, 0, 2, 4]},
@@ -720,12 +734,11 @@
           context.beginPath(); context.rect(left, chartTop, Math.max(0, right - left), chartBottom - chartTop); context.clip();
           context.beginPath(); context.moveTo(left, baseline);
           for (let x = left; x <= right; x++) {
-            const phase = ((waveTime + (x - left) / (right - left) * 4) % cycle) / cycle;
-            const pulse = phase < .32 ? Math.sin(Math.PI * phase / .32) : 0;
-            // Illustratieve signalen in de eenheden van de vaste assen.
-            const sample = row === 0 ? 5 + pulse * 13
-              : row === 1 ? (phase < .32 ? pulse * 3 : -Math.sin(Math.PI * (phase - .32) / .68) * 2)
-              : pulse * 6;
+            const samples = state?.waveform?.samples || [];
+            if (!samples.length) break;
+            const phase = ((waveTime + (x - left) / (right - left) * 4) % state.waveform.period) / state.waveform.period;
+            const position = phase * (samples.length - 1), index = Math.floor(position), fraction = position - index;
+            const sample = samples[index][row] * (1 - fraction) + samples[Math.min(index + 1, samples.length - 1)][row] * fraction;
             context.lineTo(x, y(sample));
           }
           context.lineTo(right, baseline); context.closePath();
@@ -739,6 +752,7 @@
 
       // Registreer de bediening centraal, zonder JavaScript in HTML-attributen.
       function initialize() {
+        for (const input of document.querySelectorAll("#lungControls input")) input.addEventListener("input", scheduleApply);
         el("modeButton").addEventListener("click", () => el("modeDialog").showModal());
         el("closeMode").addEventListener("click", () => el("modeDialog").close());
         for (const [button, panel] of [["valuesButton", "extraValues"], ["alarmsButton", "parameterPanel"], ["parametersButton", "parameterPanel"]])

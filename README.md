@@ -96,18 +96,34 @@ een door apparaat en ontvanger ondersteunde vaste specificatietabel met alle
 benodigde modus-/enumteksten nodig. Alleen een identificatie vastzetten is onjuist:
 dezelfde modusindex heeft per tabel een andere betekenis.
 
-## Experimenteel Stephanie-scherm (test-branch)
+## Experimenteel Stephanie-scherm en passieve long (test-branch)
 
-De test-branch heeft een apparaatgerichte bediening: klik rechtsboven op de
-actieve beademingsvorm om een modus te kiezen. Gemeten waarden staan links,
-ingestelde waarden rechts. De linker kolom is alleen-lezen: PIP, PEEP, frequentie en FiO₂ volgen de
-instellingen rechts, ook in de seriële antwoorden. Pmean, VTexp, MVexp en SpO₂
-zijn zonder longmodel niet afgeleid en worden als niet beschikbaar aangeboden. Meetwaarden, alarmen en Parameters onderaan
-openen de aanvullende velden. De seriële poortbediening en het communicatielog
-blijven beschikbaar.
+Kies rechtsboven de beademingsmodus. De gemeten waarden links zijn alleen-lezen;
+SpO₂ blijft een onafhankelijke, handmatig instelbare testwaarde. Rechts staan de
+instellingen. Onder Parameters staan compliantie (ml/mbar), weerstand
+(mbar/(l/s)) en lekgeleiding (l/min/mbar).
 
-De curven zijn uitsluitend illustratieve animaties, geen longmodel of gemeten
-signalen. Freeze pauzeert alleen de animatie; seriële antwoorden blijven actief.
-De animaties worden niet via IntelliBridge verstuurd. De modusknop toont de
-protocolmodus met PC/VC/nPC waar gekozen onder Parameters. Dit is een eerste
-benadering van het apparaat en geen volledige kopie van de originele bediening.
+Het ééncompartimentmodel berekent een stationaire drukgestuurde cyclus uit
+Pinsp (absolute inspiratiedruk), PEEP, frequentie en Tinsp. De expiratie duurt
+60/frequentie minus Tinsp; sExpTi en sIE sturen het model niet aan. De defaults
+zijn 0,5 ml/mbar compliantie en 50 mbar/(l/s) weerstand. Het model levert
+Pmean, inspiratoir/expiratoir teugvolume, minuutvolume en drie curven. Dezelfde
+berekende meetwaarden worden via IntelliBridge aangeboden, afgerond op de
+protocolresolutie. De curven gebruiken de ongeronde modeldata.
+
+Drukgestuurde CMV, SIMV en ACV-varianten gebruiken uitsluitend verplichte
+ademteugen, zonder spontane ademhaling of triggering. CPAP heeft bij deze
+passieve long geen ademteugen. VC, PAV, HFO, HiFlow en overige niet ondersteunde
+modi tonen geen modelcurven en bieden modelmetingen als niet beschikbaar aan.
+Dit is geen gevalideerd apparaatmodel en modelinstellingen worden niet op schijf
+bewaard. Een gewijzigde instelling berekent direct een nieuwe stationaire cyclus;
+transiënten tussen instellingen zijn nog niet gemodelleerd.
+
+Lekkage is een parallelle uitstroom naar de omgeving bij een ideale drukbron.
+De flowcurve is de nettoflow bij de ventilator; de volumecurve toont opgeslagen
+longvolume boven het PEEP-evenwicht. Expiratoir volume telt alleen terugkerende
+flow; een lek kan die verminderen zonder dat de ideale bron druk verliest.
+SpO₂ heeft geen koppeling aan gaswisseling. Alarmen blijven handmatig gekozen.
+Freeze pauzeert alleen het beeld, niet de seriële antwoorden. Vaste curveschalen
+kunnen hoge modelwaarden afsnijden. Poortbediening en communicatielog blijven
+beschikbaar.

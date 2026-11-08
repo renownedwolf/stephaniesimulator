@@ -12,6 +12,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from protocol import profile, response, Parser
+from lung import DEFAULT_LUNG, simulate
 
 VERSION = "1.8"
 DEFAULT_PORT = "/dev/cu.usbserial-FTF8UHHF"
@@ -66,22 +67,22 @@ class Simulator:
             sRRaw=40,
             sExpTi=1.1,
         )
-        self.derive_measurements(self.values)
         self.status = dict(
             enabled=1, general=0, inop=0, alarm=0, mode=1, vent=1, supp=0
         )
+        self.lung, measured, self.waveform = self.model(self.values, DEFAULT_LUNG, self.p, self.status)
+        self.values.update(measured)
 
     @staticmethod
-    def derive_measurements(values):
-        """Ideale teruglezing van instellingen; geen fysiologisch longmodel."""
-        for measured, setting in {
-            "PIP": "sPIP", "PEEP": "sPEEP", "InsTi": "sInsTi",
-            "ExpTi": "sExpTi", "RRaw": "sRRaw", "FIO_2": "sFIO_2",
-        }.items():
-            values[measured] = values.get(setting)
-        # Deze waarden volgen niet rechtstreeks uit een ingestelde waarde.
-        for measured in ("Pmean", "TVex", "MVexp", "SpO_2"):
-            values[measured] = None
+    def model(values, settings, definition, status):
+        mode = next(c["label"] for c in definition["modes"] if c["value"] == status["mode"])
+        vent = next(c["label"] for c in definition["enums"] if c["value"] == status["vent"])
+        lung, measured, waveform = simulate(values, settings, mode, vent)
+        for signal in definition["signals"]:
+            name = signal["name"]
+            if measured.get(name) is not None:
+                measured[name] = round(round(measured[name] / signal["scale"]) * signal["scale"], 8)
+        return lung, measured, waveform
 
     def log(self, message):
         """Registreer een bericht in het begrensde interfacelog en het sessielog."""
@@ -109,6 +110,7 @@ class Simulator:
                 logs=self.logs,
                 port=DEFAULT_PORT,
                 version=VERSION,
+                lung=self.lung, waveform=self.waveform,
             )
 
     def configure(self, data):
@@ -123,7 +125,6 @@ class Simulator:
                 )
                 for signal in selected_profile["signals"]
             }
-            self.derive_measurements(values)
             status = {k: int(data["status"][k]) for k in self.status}
             for key, group in [
                 ("mode", "modes"),
@@ -139,6 +140,8 @@ class Simulator:
                     raise ValueError("Ongeldige keuze: " + key)
             if status["enabled"] not in (0, 1):
                 raise ValueError("Ongeldige alarmstatus")
+            lung, measured, waveform = self.model(values, data.get("lung", self.lung), selected_profile, status)
+            values.update(measured)
             response(
                 selected_profile, values, status
             )  # Volledige validatie vóór vervanging van de configuratie als één geheel.
@@ -147,6 +150,7 @@ class Simulator:
                 values,
                 status,
             )
+            self.lung, self.waveform = lung, waveform
             self.log("Waarden toegepast; profiel " + str(selected_profile["number"]))
 
     def start(self, name, baud):
