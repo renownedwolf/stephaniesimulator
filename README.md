@@ -100,8 +100,9 @@ dezelfde modusindex heeft per tabel een andere betekenis.
 
 De test-branch heeft een apparaatgerichte bediening: klik rechtsboven op de
 actieve beademingsvorm om een modus te kiezen. Gemeten waarden staan links,
-ingestelde waarden rechts. Beide zijn apart te wijzigen en worden via de
-bestaande API automatisch toegepast. Meetwaarden, alarmen en Parameters onderaan
+ingestelde waarden rechts. De linker kolom is alleen-lezen: PIP, PEEP, frequentie en FiO₂ volgen de
+instellingen rechts, ook in de seriële antwoorden. Pmean, VTexp, MVexp en SpO₂
+zijn zonder longmodel niet afgeleid en worden als niet beschikbaar aangeboden. Meetwaarden, alarmen en Parameters onderaan
 openen de aanvullende velden. De seriële poortbediening en het communicatielog
 blijven beschikbaar.
 

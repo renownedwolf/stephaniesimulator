@@ -350,7 +350,7 @@
       </div>
       <dialog id="modeDialog"><div class="dialog-heading"><h2>Beademingsvorm</h2><button id="closeMode" class="secondary">Sluiten</button></div><p>Kies een modus. De bijbehorende IntelliBridge-tabel wordt automatisch geselecteerd.</p><input type="hidden" id="profile"><label>Beademingsmodus (sVMode)<select id="ventilationMode"></select></label><div id="modeChoices"></div><p class="hint">PC/VC en invasief/non-invasief zijn apart beschikbaar onder Parameters. De knop toont de protocolkeuze; niet alle combinaties zijn klinisch beschikbaar.</p></dialog>
       <details id="extraValues"><summary>Overige gemeten waarden</summary><div id="measure" class="grid"></div></details>
-      <details id="parameterPanel"><summary>Beademing en alarmen · Parameters</summary><div id="controls"></div><p class="hint">Gemeten en ingestelde waarden zijn onafhankelijke testwaarden. Leeg = niet beschikbaar. Instelbereiken zijn protocolgrenzen. Profielwissels houden de seriële poort open; de monitor kan opnieuw herkenning nodig hebben. Alarmstatus staat los van Genegeerd/Opgenomen op de EC10.</p></details>
+      <details id="parameterPanel"><summary>Beademing en alarmen · Parameters</summary><div id="controls"></div><p class="hint">Links staat de alleen-lezen teruglezing van de instellingen rechts. Dit is een ideale simulatie, geen longmodel. Pmean, VTexp, MVexp en SpO₂ zijn nog niet berekend en tonen —. Leeg = niet beschikbaar. Instelbereiken zijn protocolgrenzen. Profielwissels houden de seriële poort open; de monitor kan opnieuw herkenning nodig hebben. Alarmstatus staat los van Genegeerd/Opgenomen op de EC10.</p></details>
       <details>
         <summary>Communicatielog</summary>
         <p class="hint">
@@ -473,7 +473,11 @@
           input.min = signal.minimum;
           input.max = signal.maximum;
           input.value = state.values[signal.name] ?? "";
-          input.addEventListener("input", scheduleApply);
+          input.readOnly = PRIMARY_SIGNALS.has(signal.name);
+          if (input.readOnly) {
+            input.placeholder = "—";
+            input.title = "Afgeleide simulatiewaarde; — = nog geen model beschikbaar";
+          } else input.addEventListener("input", scheduleApply);
           label.append(input);
           let rangeHint = document.createElement("small");
           rangeHint.textContent = `${RANGE_LABELS[signal.range_basis] || RANGE_LABELS.protocol} ${signal.minimum} tot ${signal.maximum} ${signal.unit || ""} · stap ${signal.scale}`;
@@ -638,7 +642,13 @@
           const nextState = await (await fetch("/api/state")).json();
           if (changingProfile) return;
           state = nextState;
-          if (rendered) updateModeDisplay();
+          if (rendered) {
+            updateModeDisplay();
+            for (const name of PRIMARY_SIGNALS) {
+              const input = el("v_" + name);
+              if (input) input.value = state.values[name] ?? "";
+            }
+          }
           if (!rendered) render();
           el("ventilationMode").disabled = changingProfile;
           el("startButton").disabled = state.connected || !el("port").value;

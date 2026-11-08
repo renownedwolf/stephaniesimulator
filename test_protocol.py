@@ -155,7 +155,7 @@ class ProtocolTests(unittest.TestCase):
         simulator.configure(
             {
                 "profile": 1,
-                "values": dict(simulator.values, PIP=27, PEEP=7, FIO_2=45),
+                "values": dict(simulator.values, sPIP=27, sPEEP=7, sFIO_2=45, PIP=99, PEEP=99, FIO_2=99),
                 "status": dict(simulator.status, alarm=1),
             }
         )

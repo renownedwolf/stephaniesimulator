@@ -63,10 +63,25 @@ class Simulator:
             sInsTi=0.4,
             sFIO_2=30,
             sTubeD=3,
+            sRRaw=40,
+            sExpTi=1.1,
         )
+        self.derive_measurements(self.values)
         self.status = dict(
             enabled=1, general=0, inop=0, alarm=0, mode=1, vent=1, supp=0
         )
+
+    @staticmethod
+    def derive_measurements(values):
+        """Ideale teruglezing van instellingen; geen fysiologisch longmodel."""
+        for measured, setting in {
+            "PIP": "sPIP", "PEEP": "sPEEP", "InsTi": "sInsTi",
+            "ExpTi": "sExpTi", "RRaw": "sRRaw", "FIO_2": "sFIO_2",
+        }.items():
+            values[measured] = values.get(setting)
+        # Deze waarden volgen niet rechtstreeks uit een ingestelde waarde.
+        for measured in ("Pmean", "TVex", "MVexp", "SpO_2"):
+            values[measured] = None
 
     def log(self, message):
         """Registreer een bericht in het begrensde interfacelog en het sessielog."""
@@ -108,6 +123,7 @@ class Simulator:
                 )
                 for signal in selected_profile["signals"]
             }
+            self.derive_measurements(values)
             status = {k: int(data["status"][k]) for k in self.status}
             for key, group in [
                 ("mode", "modes"),
