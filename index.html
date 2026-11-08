@@ -343,7 +343,7 @@
         <div class="device-top"><div><strong>STEPHANIE</strong><span>5 · SIMULATOR</span></div><div class="device-info">SpO₂ · Open Interface</div><button id="modeButton" aria-haspopup="dialog">Beademingsvorm kiezen ▾</button></div>
         <div class="monitor">
           <div class="measured"><h2>Gemeten waarden</h2><div id="primary" class="grid primary"></div></div>
-          <div class="waveforms"><div class="wave-caption">Curven · illustratieve animatie, geen longmodel</div><canvas id="waves" aria-label="Illustratieve druk-, flow- en volumecurven"></canvas><div class="wave-footer">4 seconden <span id="profileLabel"></span></div></div>
+          <div class="waveforms"><div class="wave-caption">Curven · illustratieve animatie, geen longmodel</div><canvas id="waves" aria-label="Drie illustratieve curven: P (mbar), V̇ (l/min) en V (ml)"></canvas><div class="wave-footer">4 seconden <span id="profileLabel"></span></div></div>
           <div class="setpoints"><h2>Ingestelde waarden</h2><div id="settings" class="grid"></div></div>
         </div>
         <nav class="device-nav" aria-label="Schermbediening"><button id="valuesButton">▤ Meetwaarden</button><button id="alarmsButton">♧ Alarmen</button><button id="freezeButton" aria-pressed="false">Ⅱ Freeze</button><button id="parametersButton">⚙ Parameters</button></nav>
@@ -681,11 +681,15 @@
         const cycle = 60 / Math.max(1, value("RRaw", 40));
         for (let row = 0; row < 3; row++) {
           const top = row * h, baseline = top + h * .77;
+          if (row > 0) {
+            context.strokeStyle = "#9cbdce";
+            context.beginPath(); context.moveTo(0, top); context.lineTo(w, top); context.stroke();
+          }
           context.strokeStyle = "#c8e0ea"; context.lineWidth = 1;
           for (let j=1;j<5;j++) {context.beginPath();context.moveTo(j*w/5,top+24);context.lineTo(j*w/5,top+h-15);context.stroke();}
           context.beginPath();context.moveTo(0,baseline);context.lineTo(w,baseline);context.stroke();
           context.fillStyle="#47758b";context.font="12px system-ui";
-          context.fillText(["P · mbar", "Flow · l/min", "V · ml"][row],12,top+18);
+          context.fillText(["P (mbar)", "V̇ (l/min)", "V (ml)"][row],12,top+18);
           context.beginPath();context.moveTo(0,baseline);
           for(let x=0;x<=w;x++) {
             const phase = (((waveTime + x/w*4) % cycle) / cycle), pulse = phase < .32 ? Math.sin(Math.PI*phase/.32) : 0;
