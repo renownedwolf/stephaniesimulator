@@ -679,24 +679,49 @@
         const w = rect.width, h = rect.height / 3;
         const value = (name, fallback) => {const input = el("v_" + name); return input?.value !== "" && Number.isFinite(Number(input?.value)) ? Number(input.value) : fallback;};
         const cycle = 60 / Math.max(1, value("RRaw", 40));
-        for (let row = 0; row < 3; row++) {
-          const top = row * h, baseline = top + h * .77;
-          if (row > 0) {
-            context.strokeStyle = "#9cbdce";
-            context.beginPath(); context.moveTo(0, top); context.lineTo(w, top); context.stroke();
+        const axes = [
+          {label: "P (mbar)", min: -10, max: 25, ticks: [-10, -5, 0, 5, 10, 15, 20, 25]},
+          {label: "V̇ (l/min)", min: -4, max: 4, ticks: [-4, -2, 0, 2, 4]},
+          {label: "V (ml)", min: 0, max: 8, ticks: [0, 2, 4, 6, 8]},
+        ];
+        for (const [row, axis] of axes.entries()) {
+          const top = row * h, left = 34, right = w - 6;
+          const chartTop = top + 30, chartBottom = top + h - 18;
+          const y = number => chartBottom - (number - axis.min) / (axis.max - axis.min) * (chartBottom - chartTop);
+          const baseline = y(0);
+          context.lineWidth = 1;
+          context.font = "11px system-ui";
+          context.fillStyle = "#47758b";
+          context.textAlign = "left";
+          context.fillText(axis.label, 6, top + 17);
+          for (const tick of axis.ticks) {
+            const position = y(tick);
+            context.strokeStyle = tick === 0 ? "#6e9fb5" : "#c8e0ea";
+            context.beginPath(); context.moveTo(left, position); context.lineTo(right, position); context.stroke();
+            context.textAlign = "right";
+            context.fillText(tick > 0 && axis.min < 0 ? "+" + tick : String(tick), left - 5, position + 4);
           }
-          context.strokeStyle = "#c8e0ea"; context.lineWidth = 1;
-          for (let j=1;j<5;j++) {context.beginPath();context.moveTo(j*w/5,top+24);context.lineTo(j*w/5,top+h-15);context.stroke();}
-          context.beginPath();context.moveTo(0,baseline);context.lineTo(w,baseline);context.stroke();
-          context.fillStyle="#47758b";context.font="12px system-ui";
-          context.fillText(["P (mbar)", "V̇ (l/min)", "V (ml)"][row],12,top+18);
-          context.beginPath();context.moveTo(0,baseline);
-          for(let x=0;x<=w;x++) {
-            const phase = (((waveTime + x/w*4) % cycle) / cycle), pulse = phase < .32 ? Math.sin(Math.PI*phase/.32) : 0;
-            const shape = row===0 ? .15 + pulse*.7 : row===1 ? (phase<.32 ? pulse*.65 : -Math.sin(Math.PI*(phase-.32)/.68)*.28) : pulse*.75;
-            context.lineTo(x,baseline-shape*(h-34));
+          for (let j = 0; j <= 4; j++) {
+            const x = left + j / 4 * (right - left);
+            context.strokeStyle = "#c8e0ea";
+            context.beginPath(); context.moveTo(x, chartTop); context.lineTo(x, chartBottom); context.stroke();
           }
-          context.lineTo(w,baseline);context.closePath();context.fillStyle=["#61b943b0","#bf77b4a0","#8e79b9a0"][row];context.fill();
+          context.save();
+          context.beginPath(); context.rect(left, chartTop, Math.max(0, right - left), chartBottom - chartTop); context.clip();
+          context.beginPath(); context.moveTo(left, baseline);
+          for (let x = left; x <= right; x++) {
+            const phase = ((waveTime + (x - left) / (right - left) * 4) % cycle) / cycle;
+            const pulse = phase < .32 ? Math.sin(Math.PI * phase / .32) : 0;
+            // Illustratieve signalen in de eenheden van de vaste assen.
+            const sample = row === 0 ? 5 + pulse * 13
+              : row === 1 ? (phase < .32 ? pulse * 3 : -Math.sin(Math.PI * (phase - .32) / .68) * 2)
+              : pulse * 6;
+            context.lineTo(x, y(sample));
+          }
+          context.lineTo(right, baseline); context.closePath();
+          context.fillStyle = ["#61b943b0", "#bf77b4a0", "#8e79b9a0"][row]; context.fill();
+          context.restore();
+          context.textAlign = "left";
         }
         requestAnimationFrame(drawWaves);
       }
