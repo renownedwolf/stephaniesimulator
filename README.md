@@ -95,3 +95,18 @@ ononderbroken overdracht over modusgrenzen is, als EC10 werkelijk herinitialisee
 een door apparaat en ontvanger ondersteunde vaste specificatietabel met alle
 benodigde modus-/enumteksten nodig. Alleen een identificatie vastzetten is onjuist:
 dezelfde modusindex heeft per tabel een andere betekenis.
+
+## Experimenteel Stephanie-scherm (test-branch)
+
+De test-branch heeft een apparaatgerichte bediening: klik rechtsboven op de
+actieve beademingsvorm om een modus te kiezen. Gemeten waarden staan links,
+ingestelde waarden rechts. Beide zijn apart te wijzigen en worden via de
+bestaande API automatisch toegepast. Meetwaarden, alarmen en Parameters onderaan
+openen de aanvullende velden. De seriële poortbediening en het communicatielog
+blijven beschikbaar.
+
+De curven zijn uitsluitend illustratieve animaties, geen longmodel of gemeten
+signalen. Freeze pauzeert alleen de animatie; seriële antwoorden blijven actief.
+De animaties worden niet via IntelliBridge verstuurd. De modusknop toont de
+protocolmodus met PC/VC/nPC waar gekozen onder Parameters. Dit is een eerste
+benadering van het apparaat en geen volledige kopie van de originele bediening.

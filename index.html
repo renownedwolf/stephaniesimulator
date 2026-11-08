@@ -16,7 +16,9 @@
       * {
         box-sizing: border-box;
       }
+      html { overflow-x: clip; }
       body {
+        overflow-x: clip;
         margin: 0;
       }
       main {
@@ -282,6 +284,23 @@
         color: white;
         opacity: 1;
       }
+
+      .device { border: 12px solid #cbd1d3; border-radius: 28px; overflow:hidden; background:#eaf6fb; box-shadow:0 12px 30px #25475620; }
+      .device-top {display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(110deg,#076d98,#169dc5);color:white;padding:16px;}
+      .device-top strong {font-size:24px;letter-spacing:2px;display:block}.device-top span {font-size:10px;letter-spacing:2px}.device-info{font-size:13px;opacity:.85}
+      #modeButton {background:#07557f;border:1px solid #79d4e9;font-size:21px;min-width:170px;padding:16px}
+      .toolbar {position:static}
+      .monitor {display:grid;grid-template-columns:155px minmax(0,1fr) 155px;height:660px;}
+      .measured,.setpoints {padding:12px 8px;overflow-y:auto;min-width:0}.measured{border-right:1px solid #b8d6e5}.setpoints{background:#bad5e9;border-left:1px solid #8eb6ce}
+      .monitor h2 {font-size:11px;text-transform:uppercase;letter-spacing:.7px;margin:3px 0 12px;color:#46728b}
+      #primary,#settings {display:grid;grid-template-columns:1fr;gap:0;margin:0}
+      #primary label,#settings label {background:transparent;border:0;border-bottom:1px solid #a9cbdc;border-radius:0;padding:8px 2px;color:#285772}
+      #primary input,#settings input {font-size:25px;font-weight:500;border:0;background:transparent;padding:3px 0;color:#145273}
+      #primary small,#settings small{display:none}
+      .waveforms{display:flex;flex-direction:column;min-width:0;padding:12px 8px}.wave-caption,.wave-footer{font-size:11px;color:#587c90;padding:4px}.wave-footer{display:flex;justify-content:space-between}#waves{width:100%;height:0;min-height:0;min-width:0;flex:1}
+      .device-nav{display:flex;background:#138cbb;gap:1px}.device-nav button{flex:1;border-radius:0;background:#158bb6;border:1px solid #8cc5dc;padding:18px 8px}
+      dialog{border:1px solid #a6c4d6;border-radius:16px;padding:24px;max-width:600px;width:calc(100% - 30px);color:#20334c}dialog::backdrop{background:#102f4c90}.dialog-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}#modeChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}#modeChoices button{padding:18px 6px;background:#e3f1f8;color:#17658b}#modeChoices button.selected{background:#076d98;color:white}
+      @media(max-width:650px){.monitor{grid-template-columns:90px minmax(0,1fr) 90px}.device{border-width:5px;border-radius:16px}.device-info{display:none}.device-top strong{font-size:18px}#modeButton{font-size:16px;min-width:0}.monitor label{font-size:10px}#primary input,#settings input{font-size:21px}.device-nav button{font-size:11px;padding:14px 3px}.wave-caption{font-size:9px}}
     </style>
   </head>
   <body>
@@ -320,41 +339,18 @@
         Alleen een testopstelling zonder patiënt. Gesimuleerde waarden worden
         als Stephanie-data aangeboden.
       </p>
-      <div class="columns">
-        <section>
-          <h2>Meetwaarden</h2>
-          <div id="primary" class="grid primary"></div>
-          <p class="hint">
-            Wijzigingen worden automatisch toegepast na het typen of kiezen.
-            Leeg = niet beschikbaar. Percentages: 0–100%. Overige bovengrenzen
-            zijn protocolgrenzen, geen Stephanie-instelgrenzen. Vaste
-            testwaarden, zonder fysiologisch model of realtime curves.
-          </p>
-          <details>
-            <summary>Overige meetwaarden</summary>
-            <div id="measure" class="grid"></div>
-          </details>
-          <details>
-            <summary>Ingestelde waarden</summary>
-            <div id="settings" class="grid"></div>
-          </details>
-        </section>
-        <section>
-          <h2>Beademing en alarmen</h2>
-          <input type="hidden" id="profile" />
-          <label
-            >Beademingsmodus (sVMode)<select id="ventilationMode"></select
-          ></label>
-          <div id="controls"></div>
-          <p class="hint">
-            Bij een modus uit een andere protocoltabel wordt de verbinding
-            automatisch herstart. Ventilatievormen zijn opties uit de
-            protocoltabel; niet iedere combinatie is klinisch beschikbaar. Een
-            general INOP onderdrukt de overige alarmen. Alarmstatus is
-            onafhankelijk van de EC10-instelling Genegeerd/Opgenomen.
-          </p>
-        </section>
+      <div class="device">
+        <div class="device-top"><div><strong>STEPHANIE</strong><span>5 · SIMULATOR</span></div><div class="device-info">SpO₂ · Open Interface</div><button id="modeButton" aria-haspopup="dialog">Beademingsvorm kiezen ▾</button></div>
+        <div class="monitor">
+          <div class="measured"><h2>Gemeten waarden</h2><div id="primary" class="grid primary"></div></div>
+          <div class="waveforms"><div class="wave-caption">Curven · illustratieve animatie, geen longmodel</div><canvas id="waves" aria-label="Illustratieve druk-, flow- en volumecurven"></canvas><div class="wave-footer">4 seconden <span id="profileLabel"></span></div></div>
+          <div class="setpoints"><h2>Ingestelde waarden</h2><div id="settings" class="grid"></div></div>
+        </div>
+        <nav class="device-nav" aria-label="Schermbediening"><button id="valuesButton">▤ Meetwaarden</button><button id="alarmsButton">♧ Alarmen</button><button id="freezeButton" aria-pressed="false">Ⅱ Freeze</button><button id="parametersButton">⚙ Parameters</button></nav>
       </div>
+      <dialog id="modeDialog"><div class="dialog-heading"><h2>Beademingsvorm</h2><button id="closeMode" class="secondary">Sluiten</button></div><p>Kies een modus. De bijbehorende IntelliBridge-tabel wordt automatisch geselecteerd.</p><input type="hidden" id="profile"><label>Beademingsmodus (sVMode)<select id="ventilationMode"></select></label><div id="modeChoices"></div><p class="hint">PC/VC en invasief/non-invasief zijn apart beschikbaar onder Parameters. De knop toont de protocolkeuze; niet alle combinaties zijn klinisch beschikbaar.</p></dialog>
+      <details id="extraValues"><summary>Overige gemeten waarden</summary><div id="measure" class="grid"></div></details>
+      <details id="parameterPanel"><summary>Beademing en alarmen · Parameters</summary><div id="controls"></div><p class="hint">Gemeten en ingestelde waarden zijn onafhankelijke testwaarden. Leeg = niet beschikbaar. Instelbereiken zijn protocolgrenzen. Profielwissels houden de seriële poort open; de monitor kan opnieuw herkenning nodig hebben. Alarmstatus staat los van Genegeerd/Opgenomen op de EC10.</p></details>
       <details>
         <summary>Communicatielog</summary>
         <p class="hint">
@@ -368,8 +364,8 @@
       "use strict";
       const AUTO_APPLY_DELAY_MS = 400;
       const POLL_INTERVAL_MS = 1000;
-      const PRIMARY_SIGNALS = new Set(["PIP", "PEEP", "FIO_2", "RRaw"]);
-      const SIGNAL_LABELS = { FIO_2: "FiO₂", RRaw: "RR" };
+      const PRIMARY_SIGNALS = new Set(["PIP", "Pmean", "PEEP", "TVex", "MVexp", "RRaw", "FIO_2", "SpO_2"]);
+      const SIGNAL_LABELS = { FIO_2: "FiO₂", RRaw: "Frequentie", Pmean: "Pmean", TVex: "VTexp", MVexp: "MVexp", SpO_2: "SpO₂", sPIP: "Pinsp", sPEEP: "PEEP", sInsTi: "Tinsp", sFIO_2: "FiO₂", sRR: "Frequentie" };
       const MODE_LABELS = {
         "SIMV+": "DUOPAP / SIMV+",
         STBY: "Standby",
@@ -440,6 +436,7 @@
         picker.value = state.profile.number + ":" + state.status.mode;
         renderControls();
         renderSignals();
+        updateModeDisplay();
         rendered = true;
       }
       // Bouw de profielgebonden keuzelijsten opnieuw op na een moduswissel.
@@ -488,6 +485,26 @@
                 ? "primary"
                 : "measure",
           ).append(label);
+        }
+      }
+      function updateModeDisplay() {
+        const mode = state.profile.modes.find(m => m.value === state.status.mode);
+        const vent = state.profile.enums.find(m => m.value === state.status.vent);
+        const prefix = ["PC", "VC", "nPC"].includes(vent?.label) && ["CMV", "SIMV", "SIMV+", "ACV", "ACV+"].includes(mode?.label) ? vent.label + "-" : "";
+        el("modeButton").textContent = prefix + (mode?.label || "Geen modus") + " ▾";
+        el("profileLabel").textContent = "Profiel " + state.profile.number;
+        el("modeChoices").replaceChildren();
+        for (const option of el("ventilationMode").options) {
+          if (option.value.endsWith(":0")) continue;
+          const button = document.createElement("button");
+          button.textContent = option.textContent;
+          button.classList.toggle("selected", option.selected);
+          button.addEventListener("click", async () => {
+            el("ventilationMode").value = option.value;
+            await changeProfile();
+            if (!el("err").textContent) el("modeDialog").close();
+          });
+          el("modeChoices").append(button);
         }
       }
       function config() {
@@ -621,6 +638,7 @@
           const nextState = await (await fetch("/api/state")).json();
           if (changingProfile) return;
           state = nextState;
+          if (rendered) updateModeDisplay();
           if (!rendered) render();
           el("ventilationMode").disabled = changingProfile;
           el("startButton").disabled = state.connected || !el("port").value;
@@ -650,10 +668,44 @@
           setTimeout(poll, POLL_INTERVAL_MS);
         }
       }
+      let frozen = false, waveTime = 0, previousFrame = 0;
+      function drawWaves(time) {
+        const canvas = el("waves"), context = canvas.getContext("2d");
+        if (!frozen) waveTime += previousFrame ? Math.min(time - previousFrame, 100) / 1000 : 0;
+        previousFrame = time;
+        const rect = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * ratio); canvas.height = Math.round(rect.height * ratio);
+        context.scale(ratio, ratio);
+        const w = rect.width, h = rect.height / 3;
+        const value = (name, fallback) => {const input = el("v_" + name); return input?.value !== "" && Number.isFinite(Number(input?.value)) ? Number(input.value) : fallback;};
+        const cycle = 60 / Math.max(1, value("RRaw", 40));
+        for (let row = 0; row < 3; row++) {
+          const top = row * h, baseline = top + h * .77;
+          context.strokeStyle = "#c8e0ea"; context.lineWidth = 1;
+          for (let j=1;j<5;j++) {context.beginPath();context.moveTo(j*w/5,top+24);context.lineTo(j*w/5,top+h-15);context.stroke();}
+          context.beginPath();context.moveTo(0,baseline);context.lineTo(w,baseline);context.stroke();
+          context.fillStyle="#47758b";context.font="12px system-ui";
+          context.fillText(["P · mbar", "Flow · l/min", "V · ml"][row],12,top+18);
+          context.beginPath();context.moveTo(0,baseline);
+          for(let x=0;x<=w;x++) {
+            const phase = (((waveTime + x/w*4) % cycle) / cycle), pulse = phase < .32 ? Math.sin(Math.PI*phase/.32) : 0;
+            const shape = row===0 ? .15 + pulse*.7 : row===1 ? (phase<.32 ? pulse*.65 : -Math.sin(Math.PI*(phase-.32)/.68)*.28) : pulse*.75;
+            context.lineTo(x,baseline-shape*(h-34));
+          }
+          context.lineTo(w,baseline);context.closePath();context.fillStyle=["#61b943b0","#bf77b4a0","#8e79b9a0"][row];context.fill();
+        }
+        requestAnimationFrame(drawWaves);
+      }
       initialize();
 
       // Registreer de bediening centraal, zonder JavaScript in HTML-attributen.
       function initialize() {
+        el("modeButton").addEventListener("click", () => el("modeDialog").showModal());
+        el("closeMode").addEventListener("click", () => el("modeDialog").close());
+        for (const [button, panel] of [["valuesButton", "extraValues"], ["alarmsButton", "parameterPanel"], ["parametersButton", "parameterPanel"]])
+          el(button).addEventListener("click", () => { el(panel).open = true; el(panel).scrollIntoView({behavior:"smooth", block:"center"}); });
+        el("freezeButton").addEventListener("click", () => { frozen = !frozen; el("freezeButton").setAttribute("aria-pressed", frozen); el("freezeButton").textContent = frozen ? "▶ Hervatten" : "Ⅱ Freeze"; });
+        requestAnimationFrame(drawWaves);
         el("startButton").addEventListener("click", start);
         el("stopButton").addEventListener("click", () => post("/api/stop", {}));
         el("ventilationMode").addEventListener("change", changeProfile);
